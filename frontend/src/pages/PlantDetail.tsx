@@ -60,7 +60,7 @@ function NavArrow({ dir, plant, t, onClick }: {
       aria-label={label}
       className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-transparent text-text-soft transition-all hover:border-primary hover:text-primary"
     >
-      <Glyph name={dir === 'prev' ? 'arrow-left' : 'chevron-right'} size={18} aria-hidden />
+      <Glyph name={dir === 'prev' ? 'chevron-left' : 'chevron-right'} size={18} aria-hidden />
     </button>
   )
 }
@@ -191,6 +191,7 @@ export default function PlantDetail() {
   const loadPlants = useFloreren(s => s.loadPlants)
   const { markCareDone, archivePlant } = useFloreren()
   const { canEdit } = useCapabilities()
+  const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null)
 
   const [plant, setPlant]         = useState<typeof plants[number] | null>(null)
   const [loading, setLoading]     = useState(true)
@@ -477,8 +478,8 @@ export default function PlantDetail() {
   // ── Shared content blocks (identical markup in both layouts) ──
 
   const heroMedia = (frame: string) =>
-    plant.photo_path ? (
-      <img src={plant.photo_path} alt={displayName} className={`${frame} object-cover`} />
+    plant.photo_path && plant.photo_path !== brokenPhoto ? (
+      <img src={plant.photo_path} alt={displayName} onError={() => setBrokenPhoto(plant.photo_path ?? null)} className={`${frame} object-cover`} />
     ) : plant.icon_key ? (
       <div className={`${frame} flex items-center justify-center`} style={{ background: 'linear-gradient(145deg, #fef9ee 0%, #f2ebe6 100%)' }}>
         <img src={resolveIconUrl(plant.icon_key)!} alt={displayName} className="h-40 w-40 object-contain" />
@@ -946,7 +947,8 @@ export default function PlantDetail() {
                 gap: 14,
               }}
             >
-              {speciesLine && (
+              {/* The masthead already names the species; repeat it only to fill an empty panel. */}
+              {speciesLine && !potAcquiredLine && !sunFitPanel && !quickActionPills && (
                 <p
                   style={{
                     fontFamily: 'var(--font-heading)',
@@ -1039,7 +1041,7 @@ export default function PlantDetail() {
             title={t.plantDetail.prevPlant}
             className="absolute top-1/2 -translate-y-1/2 left-2 w-8 h-8 rounded-full bg-surface/80 backdrop-blur-sm flex items-center justify-center text-text shadow"
           >
-            <Glyph name="arrow-left" size={16} aria-hidden />
+            <Glyph name="chevron-left" size={16} aria-hidden />
           </button>
         )}
         {nextPlant && (

@@ -84,11 +84,12 @@ export default function AtlasPage() {
         title={t.atlas.mastheadTitle}
         accent={t.atlas.mastheadAccent}
         lede={t.atlas.lede}
+        className="mx-auto w-full max-w-3xl !px-4"
       />
 
       <div className="p-4 max-w-3xl mx-auto pb-10">
         {/* Filter bar */}
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-[1.7fr_1fr_1fr_1fr]">
           <label className="col-span-2 md:col-span-1 block">
             <span className="block text-xs font-medium text-text-muted mb-1">{t.atlas.filters.cityLabel}</span>
             <input

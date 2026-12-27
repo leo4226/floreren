@@ -2182,7 +2182,10 @@ export type Translations = {
   }
 
   log: {
+    eyebrow: string
     title: string
+    accent: string
+    lede: string
     empty: string
     loadMore: string
     fieldObservation: string

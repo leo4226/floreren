@@ -915,7 +915,7 @@ export default function LoginPage({ publicHome = false }: { publicHome?: boolean
                       fontWeight: mode === m ? 600 : 400,
                       fontSize: '0.875rem',
                       boxShadow: mode === m ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                      transition: 'all 0.15s ease',
+                      transition: 'background-color 0.15s, color 0.15s, box-shadow 0.15s',
                       fontFamily: 'inherit',
                     }}
                   >

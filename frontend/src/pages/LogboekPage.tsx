@@ -7,6 +7,7 @@ import type { RecentLogEntry, WeedSightingOut } from '../types'
 import { resolveIconUrl } from '../utils/icons'
 import { combineLogbookTimeline } from '../utils/fieldObservations'
 import { WeedSightingDetailSheet } from '../components/discoveries/WeedSightingDetailSheet'
+import PageMasthead from '../components/ui/PageMasthead'
 import Glyph from '../components/ui/Glyph'
 
 const LOG_TAG: Record<string, { color: string; bg: string; border: string }> = {
@@ -72,12 +73,23 @@ export default function LogboekPage() {
   const entries = combineLogbookTimeline(careEntries, fieldObservations, t.locale)
 
   return (
-    <div className="card" style={{ borderRadius: 14, overflow: 'hidden', maxWidth: 720, margin: '24px auto' }}>
-      {/* Header */}
-      <div style={{ padding: '28px 18px 0', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <h2 style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.22em', color: 'var(--color-primary)', margin: 0 }}>{t.log.title}</h2>
-        <Link to="/maps" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.15em', color: 'var(--color-text-muted)', textDecoration: 'none' }}>{t.common.back}</Link>
-      </div>
+    <div className="pb-20">
+      <PageMasthead
+        className="mx-auto w-full max-w-[760px]"
+        eyebrow={t.log.eyebrow}
+        title={t.log.title}
+        accent={t.log.accent}
+        lede={t.log.lede}
+        actions={(
+          <button
+            onClick={() => navigate(-1)}
+            className="cursor-pointer rounded-full border border-border bg-transparent px-4 py-2 text-[13px] font-medium text-text-soft transition-colors hover:border-primary hover:text-primary"
+          >
+            {t.common.back}
+          </button>
+        )}
+      />
+      <div className="mx-4 mt-4 max-w-[720px] overflow-hidden rounded-[14px] border border-border bg-surface min-[752px]:mx-auto min-[752px]:mt-6">
 
       {/* Entries */}
       {entries.length === 0 && !loading ? (
@@ -100,7 +112,7 @@ export default function LogboekPage() {
                   </div>
                 </Link>
                 <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--color-text-muted)', marginBottom: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dateStr} · {timeStr}</div>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.18em', color: 'var(--color-text-muted)', marginBottom: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{dateStr}</div>
                   <Link to={timelineEntry.href} style={{ textDecoration: 'none', color: 'inherit' }}>
                     <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, color: 'var(--color-text)', marginBottom: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {t.log.fieldObservation} · <em style={{ color: 'var(--color-primary)' }}>{timelineEntry.title}</em>
@@ -159,6 +171,7 @@ export default function LogboekPage() {
           <span style={{ fontFamily: 'var(--font-heading)', fontStyle: 'italic', color: 'var(--color-text-muted)', fontSize: 13 }}>{t.common.loading}</span>
         </div>
       )}
+      </div>
 
       {opened && (
         <WeedSightingDetailSheet

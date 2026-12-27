@@ -319,7 +319,7 @@ export default function Plants() {
                   padding: '10px 22px', borderRadius: 100, cursor: 'pointer', border: 'none',
                   background: activeTab === 'plants' ? 'var(--color-primary)' : 'transparent',
                   color: activeTab === 'plants' ? '#fff' : 'var(--color-text-soft)',
-                  transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 8,
+                  transition: 'background-color 0.2s, color 0.2s', display: 'flex', alignItems: 'center', gap: 8,
                 }}
                 onMouseEnter={e => { if (activeTab !== 'plants') e.currentTarget.style.background = 'var(--color-surface)' }}
                 onMouseLeave={e => { if (activeTab !== 'plants') e.currentTarget.style.background = 'transparent' }}
@@ -334,7 +334,7 @@ export default function Plants() {
                   padding: '10px 22px', borderRadius: 100, cursor: 'pointer', border: 'none',
                   background: activeTab === 'journal' ? 'var(--color-primary)' : 'transparent',
                   color: activeTab === 'journal' ? '#fff' : 'var(--color-text-soft)',
-                  transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: 8,
+                  transition: 'background-color 0.2s, color 0.2s', display: 'flex', alignItems: 'center', gap: 8,
                 }}
                 onMouseEnter={e => { if (activeTab !== 'journal') e.currentTarget.style.background = 'var(--color-surface)' }}
                 onMouseLeave={e => { if (activeTab !== 'journal') e.currentTarget.style.background = 'transparent' }}
@@ -393,7 +393,7 @@ export default function Plants() {
                       fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
                       color: 'var(--color-text-soft)', padding: '10px 16px',
                       border: '1px solid var(--color-border)', borderRadius: 100, whiteSpace: 'nowrap',
-                      transition: 'all 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
+                      transition: 'border-color 0.15s, color 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 6,
                     }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.color = 'var(--color-primary)'; }}
@@ -409,7 +409,7 @@ export default function Plants() {
                       fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
                       color: 'var(--color-text-soft)', padding: '10px 16px',
                       border: '1px solid var(--color-border)', borderRadius: 100, whiteSpace: 'nowrap',
-                      transition: 'all 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
+                      transition: 'border-color 0.15s, color 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 6,
                     }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.color = 'var(--color-primary)'; }}
@@ -421,7 +421,7 @@ export default function Plants() {
                       fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600,
                       color: 'var(--color-surface)', textDecoration: 'none', padding: '10px 17px',
                       border: '1px solid var(--color-primary)', borderRadius: 100, whiteSpace: 'nowrap',
-                      transition: 'all 0.15s', flexShrink: 0, background: 'var(--color-primary)', cursor: 'pointer',
+                      transition: 'transform 0.15s', flexShrink: 0, background: 'var(--color-primary)', cursor: 'pointer',
                     }}
                       onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
                       onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; }}
@@ -435,7 +435,7 @@ export default function Plants() {
                     fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
                     color: 'var(--color-text-soft)', padding: '10px 16px',
                     border: '1px solid var(--color-border)', borderRadius: 100, whiteSpace: 'nowrap',
-                    transition: 'all 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
+                    transition: 'border-color 0.15s, color 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
                   }}>
                     {t.common.cancel}
                   </button>
@@ -444,7 +444,7 @@ export default function Plants() {
                     fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
                     color: 'var(--color-text-soft)', padding: '10px 16px',
                     border: '1px solid var(--color-border)', borderRadius: 100, whiteSpace: 'nowrap',
-                    transition: 'all 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
+                    transition: 'border-color 0.15s, color 0.15s', flexShrink: 0, background: 'transparent', cursor: 'pointer',
                   }}
                     onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.color = 'var(--color-primary)'; }}
                     onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.color = 'var(--color-text-soft)'; }}
@@ -713,7 +713,7 @@ export default function Plants() {
                           padding: '8px 16px', borderRadius: 100, cursor: 'pointer', border: 'none',
                           background: active ? 'var(--color-primary)' : 'transparent',
                           color: active ? '#fff' : 'var(--color-text-soft)',
-                          display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s',
+                          display: 'flex', alignItems: 'center', gap: 6, transition: 'background-color 0.15s, color 0.15s',
                         }}>
                           <Glyph name={tab === 'plants' ? 'sprout' : 'book'} size={15} strokeWidth={2} />
                           {tab === 'plants' ? t.discovery.myPlantsTab : t.discovery.journalTab}

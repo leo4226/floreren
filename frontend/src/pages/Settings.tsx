@@ -434,7 +434,7 @@ export default function Settings() {
         {/* Sign out sits outside the groups: it is an exit, not a setting. */}
         <button
           onClick={() => setConfirmLogout(true)}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-red-400/30 py-3 text-sm font-semibold text-red-400 transition-transform active:scale-[0.98]"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-overdue/40 py-3 text-sm font-semibold text-overdue transition-transform active:scale-[0.98]"
         >
           <Glyph name="lock" size={15} />
           {t.settings.logout}

@@ -150,7 +150,7 @@ export default function NewMapModal({ open, onClose }: Props) {
                 border: `1px solid ${mapType === type ? 'var(--color-primary)' : 'var(--color-border)'}`,
                 background: mapType === type ? 'var(--color-primary)' : 'var(--color-bg)',
                 color: mapType === type ? '#fff' : 'var(--color-text-muted)',
-                transition: 'all 0.12s',
+                transition: 'background-color 0.12s, border-color 0.12s, color 0.12s',
               }}
             >
               {type === 'outdoor' ? t.maps.outdoor : t.maps.indoor}
@@ -175,7 +175,7 @@ export default function NewMapModal({ open, onClose }: Props) {
                     border: `1px solid ${starter === opt ? 'var(--color-primary)' : 'var(--color-border)'}`,
                     background: starter === opt ? 'color-mix(in srgb, var(--color-primary) 8%, var(--color-bg))' : 'var(--color-bg)',
                     color: 'var(--color-text)',
-                    transition: 'all 0.12s',
+                    transition: 'background-color 0.12s, border-color 0.12s, color 0.12s',
                   }}
                 >
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: starter === opt ? 'var(--color-primary)' : 'var(--color-text)' }}>

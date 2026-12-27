@@ -2258,7 +2258,10 @@ export const en: Translations = {
   },
 
   log: {
-    title: '§ Logbook',
+    eyebrow: 'Care history',
+    title: 'Your',
+    accent: 'logbook',
+    lede: 'Everything you did for your plants, and what you spotted along the way.',
     empty: 'No care actions or field observations logged yet.',
     loadMore: 'Load more',
     fieldObservation: 'Field observation',
