@@ -15,7 +15,7 @@ def github_capture(monkeypatch):
         text = ""
 
         def json(self):
-            return {"html_url": "https://github.com/leo4226/groei-app/issues/1", "number": 1}
+            return {"html_url": "https://github.com/leo4226/floreren/issues/1", "number": 1}
 
     class FakeClient:
         def __init__(self, *a, **k):

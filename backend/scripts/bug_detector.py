@@ -238,7 +238,7 @@ def file_issue(repo: str, f: Finding) -> None:
 
 
 def main() -> int:
-    repo = os.environ.get("GITHUB_REPOSITORY", "leo4226/groei-app")
+    repo = os.environ.get("GITHUB_REPOSITORY", "leo4226/floreren")
     health_url = os.environ.get("HEALTH_URL", "https://floreren-api.fly.dev/health")
     logs_path = os.environ.get("FLY_LOGS_PATH", "")
 
