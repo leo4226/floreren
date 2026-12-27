@@ -127,7 +127,7 @@ export default function MobileAgendaList({
               const groupCount = e.group_count ?? e.group_member_schedule_ids?.length ?? 0
               return (
                 <div key={e.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
+                  display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10,
                   padding: '10px 12px',
                   background: `color-mix(in srgb, ${def?.color ?? 'var(--color-primary)'} 12%, var(--color-paper))`,
                   borderRadius: 4, marginBottom: 6,
@@ -135,7 +135,9 @@ export default function MobileAgendaList({
                   transition: 'opacity 0.15s',
                 }} aria-busy={busy || undefined} data-calendar-history={completed || undefined}>
                   <span style={{ fontSize: 12, color: 'var(--color-text-muted)', minWidth: 64 }}>{t.utility[EVENT_TYPE_UTILITY_KEY[e.type as EventTypeId]] ?? e.type}</span>
-                  <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  {/* Never narrower than the longest word: on a 320px phone the
+                      name slid under the buttons, now the buttons wrap below. */}
+                  <span style={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 'min-content' }}>
                     <CalendarEventLink
                       event={e}
                       mapSlugs={mapSlugs}
