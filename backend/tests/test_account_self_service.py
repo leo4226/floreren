@@ -195,3 +195,52 @@ async def test_guessing_the_password_to_delete_is_rate_limited(client, account_d
 
     assert statuses == [400] * 5 + [429]
     assert await _count(account_db, "SELECT COUNT(*) n FROM accounts WHERE id = 1") == 1
+
+
+async def _subscribe(db, account_id: int, device: str) -> None:
+    await db.execute(
+        "INSERT INTO push_subscriptions (account_id, endpoint, p256dh, auth) VALUES (?, ?, 'k', 'a')",
+        (account_id, f"https://fcm.googleapis.com/fcm/send/{device}"),
+    )
+    await db.commit()
+
+
+async def _push_devices(db) -> list[int]:
+    rows = await db.execute_fetchall("SELECT account_id FROM push_subscriptions ORDER BY id")
+    return [r["account_id"] for r in rows]
+
+
+@pytest.mark.asyncio
+async def test_signing_out_everywhere_stops_pushes_to_the_lost_phone(client, with_member):
+    await _subscribe(with_member, 1, "lost-phone")
+    await _subscribe(with_member, 2, "lisbeth-phone")
+    laptop = await _login(client, "leon@example.com", "leon-password")
+
+    assert (await client.post("/api/auth/logout-all", headers=laptop)).status_code == 204
+
+    assert await _push_devices(with_member) == [2]
+
+
+@pytest.mark.asyncio
+async def test_a_new_password_stops_pushes_on_devices_it_signs_out(client, with_member):
+    await _subscribe(with_member, 1, "old-phone")
+    await _subscribe(with_member, 1, "this-laptop")
+    await _subscribe(with_member, 2, "lisbeth-phone")
+    laptop = await _login(client, "leon@example.com", "leon-password")
+
+    wrong = await client.post("/api/auth/change-password", headers=laptop, json={
+        "current_password": "nope", "new_password": "new-password-1",
+    })
+    assert wrong.status_code == 400
+    assert await _push_devices(with_member) == [1, 1, 2]
+
+    changed = await client.post("/api/auth/change-password", headers=laptop, json={
+        "current_password": "leon-password", "new_password": "new-password-1",
+        "push_endpoint": "https://fcm.googleapis.com/fcm/send/this-laptop",
+    })
+    assert changed.status_code == 200, changed.text
+    rows = await with_member.execute_fetchall(
+        "SELECT endpoint FROM push_subscriptions WHERE account_id = 1"
+    )
+    assert [r["endpoint"].rsplit("/", 1)[1] for r in rows] == ["this-laptop"]
+    assert await _push_devices(with_member) == [1, 2]

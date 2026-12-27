@@ -50,10 +50,15 @@ export async function isPushSubscribedHere(): Promise<boolean> {
   }
 }
 
+/** This browser's subscription, whoever's it is. A password change sends it
+ *  along: pushes stop on every other device. */
+export async function pushEndpointHere(): Promise<string | undefined> {
+  return (await currentSubscription())?.endpoint
+}
+
 /** Signing out: this device must stop showing the account's care reminders.
  *  Never throws and never holds the sign-out up for long. `serverToo` is false
- *  when the session is already gone: the server then drops the row by itself, once
- *  the push service answers that the subscription is gone. */
+ *  when the session is already gone (its rows went with it). */
 export async function releasePush(serverToo = true): Promise<void> {
   const release = async () => {
     const subscription = await currentSubscription()

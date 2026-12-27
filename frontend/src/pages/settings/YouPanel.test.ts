@@ -34,6 +34,7 @@ vi.mock('../../api/client', () => ({
 vi.mock('../../api/auth', () => ({ clearToken: vi.fn() }))
 
 vi.mock('../../utils/push', () => ({
+  pushEndpointHere: vi.fn().mockResolvedValue(undefined),
   releasePush: vi.fn().mockResolvedValue(undefined),
 }))
 

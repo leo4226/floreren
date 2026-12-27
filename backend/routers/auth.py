@@ -46,6 +46,22 @@ def hash_reset_token(raw: str) -> str:
 _dummy_hash: str | None = None
 
 
+async def _password_matches(plain: str, hashed: str) -> bool:
+    """bcrypt takes a good part of a second on the small Fly machine; on the
+    event loop everyone else's request waited for it."""
+    return await run_in_threadpool(verify_password, plain, hashed)
+
+
+async def _stop_pushes(db, account_id: int, keep_endpoint: str | None = None) -> None:
+    """A device that has just been signed out must not keep getting care
+    pushes, least of all the lost phone someone signed out for. `keep_endpoint`
+    is the device that stays signed in."""
+    await db.execute(
+        "DELETE FROM push_subscriptions WHERE account_id = ? AND endpoint <> ?",
+        (account_id, keep_endpoint or ""),
+    )
+
+
 def _verify_against_nothing(password: str) -> None:
     """Spend the same bcrypt time as a real check when the email is unknown,
     so login latency does not reveal which addresses have an account."""
@@ -68,7 +84,7 @@ async def register(body: RegisterInput, db=Depends(db_dep)):
         raise HTTPException(status_code=409, detail={"code": "email_taken"})
 
     household_name = body.household_name.strip() or f"{body.name.strip()}'s Garden"
-    pw_hash = hash_password(body.password)
+    pw_hash = await run_in_threadpool(hash_password, body.password)
     try:
         # One unit: a failure halfway used to leave an orphaned household
         # (asyncpg runs in autocommit, so db.commit() does not group writes).
@@ -120,11 +136,11 @@ async def login(body: LoginInput, db=Depends(db_dep)):
         (body.email.lower().strip(),),
     )
     if not rows:
-        _verify_against_nothing(body.password)
+        await run_in_threadpool(_verify_against_nothing, body.password)
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     account = dict(rows[0])
-    if not verify_password(body.password, account["password_hash"]):
+    if not await _password_matches(body.password, account["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     token = create_token(
@@ -208,7 +224,7 @@ async def reset_password(body: ResetPasswordInput, db=Depends(db_dep)):
             status_code=400, detail={"code": "reset_link_invalid"}
         )
 
-    pw_hash = hash_password(body.new_password)
+    pw_hash = await run_in_threadpool(hash_password, body.new_password)
     async with database_transaction(db):
         # Claim the token atomically: two requests racing with one link must
         # not both get to set a password.
@@ -234,6 +250,7 @@ async def reset_password(body: ResetPasswordInput, db=Depends(db_dep)):
                WHERE account_id = ? AND used_at IS NULL""",
             (now, token_row["account_id"]),
         )
+        await _stop_pushes(db, token_row["account_id"])
 
     return {"message": "Password updated"}
 
@@ -263,7 +280,7 @@ async def change_password(body: ChangePasswordInput, current=Depends(get_current
         raise HTTPException(status_code=404, detail="Account not found")
 
     account = dict(rows[0])
-    if not verify_password(body.current_password, account["password_hash"]):
+    if not await _password_matches(body.current_password, account["password_hash"]):
         raise HTTPException(status_code=400, detail={"code": "wrong_password"})
 
     if len(body.new_password) < 8:
@@ -275,6 +292,7 @@ async def change_password(body: ChangePasswordInput, current=Depends(get_current
         "UPDATE accounts SET password_hash = ?, session_version = ? WHERE id = ?",
         (pw_hash, session_version, current["account_id"])
     )
+    await _stop_pushes(db, current["account_id"], keep_endpoint=body.push_endpoint)
     await db.commit()
     token = create_token(
         account_id=current["account_id"], household_id=current["household_id"],
@@ -294,6 +312,7 @@ async def logout_all(current=Depends(get_current_account), db=Depends(db_dep)):
         "UPDATE accounts SET session_version = COALESCE(session_version, 0) + 1 WHERE id = ?",
         (current["account_id"],),
     )
+    await _stop_pushes(db, current["account_id"])
     await db.commit()
 
 
@@ -320,7 +339,7 @@ async def delete_own_account(
     if not rows:
         raise HTTPException(status_code=404, detail="Account not found")
     account = dict(rows[0])
-    if not verify_password(body.password, account["password_hash"]):
+    if not await _password_matches(body.password, account["password_hash"]):
         raise HTTPException(status_code=400, detail={"code": "wrong_password"})
 
     household_id = account["household_id"]
