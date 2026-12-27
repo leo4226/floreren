@@ -12,11 +12,13 @@ import time
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 from auth import get_current_account, require_editor
 from database import db_dep
+from services.db_adapter import without_connection
 from services.phenology import parse_phenology
 from services.geocode import reverse_geocode
 from services.storage import Storage, build_storage_from_env
@@ -65,7 +67,8 @@ async def save_discovery(
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     thumbnail_url = body.thumbnail_url
     if not thumbnail_url and body.thumbnail_data:
-        thumbnail_url = _store_thumbnail(body.thumbnail_data)
+        async with without_connection(db):
+            thumbnail_url = await run_in_threadpool(_store_thumbnail, body.thumbnail_data)
     # Reverse geocoding (Nominatim, up to 8s) happens AFTER the response —
     # the save must feel instant. The list endpoint's backfill also catches
     # any row the task missed.

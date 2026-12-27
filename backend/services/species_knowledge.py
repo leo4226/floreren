@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from llm_config import LLM_API_KEY, LLM_CHAT_URL, LLM_MODEL
+from services.db_adapter import without_connection
 from services.phenology import parse_phenology
 
 # ── curated fallback data ────────────────────────────────────────────────────
@@ -483,7 +484,8 @@ async def fetch_species_knowledge(scientific_name: str, db=None) -> dict | None:
         local = await _from_plant_species(scientific_name, db)
         if local:
             return local
-    return await _fetch_ai_species(scientific_name)
+    async with without_connection(db):
+        return await _fetch_ai_species(scientific_name)
 
 
 _CACHE_FIELDS = [

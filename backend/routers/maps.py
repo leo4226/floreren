@@ -4,11 +4,13 @@ import logging
 import re
 import time
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 from pydantic import BaseModel
 from datetime import date
 
 from database import db_dep
+from services.db_adapter import without_connection
 from services.db_transactions import database_transaction
 from auth import get_current_account, require_editor
 from models import MapOut, MapDetailOut, MapPlantOut, MapObjectOut, MapItemsOut, MapCreate, MapUpdate, GardenSuggestionsOut, PlantRecommendationOut
@@ -509,7 +511,8 @@ async def create_map(data: MapCreate, account = Depends(require_editor), db = De
     svg_content = render_canvas_data(canvas_data, data.name)
     key = f"maps/{slug}.svg"
     storage = build_storage_from_env()
-    svg_url = storage.put(key, svg_content.encode("utf-8"), content_type="image/svg+xml")
+    async with without_connection(db):
+        svg_url = await run_in_threadpool(storage.put, key, svg_content.encode("utf-8"), content_type="image/svg+xml")
 
     # Resolve the streek from GPS (outdoor maps). Auto by default; the user can
     # override later via "Kies je streek" (PUT with streek_slug → 'manual').
@@ -522,7 +525,8 @@ async def create_map(data: MapCreate, account = Depends(require_editor), db = De
     country_code = None
     if data.map_type == "outdoor" and data.lat is not None and data.lon is not None:
         try:
-            geocoded = await reverse_geocode(data.lat, data.lon)
+            async with without_connection(db):
+                geocoded = await reverse_geocode(data.lat, data.lon)
             if geocoded:
                 place_name, country_code = geocoded
         except Exception:
@@ -631,7 +635,8 @@ async def update_map(map_id: int, data: MapUpdate, account = Depends(require_edi
                 svg_content = render_canvas_data(data.canvas_data, map_name)
                 key = f"maps/{slug}.svg"
                 storage = build_storage_from_env()
-                svg_url = storage.put(key, svg_content.encode("utf-8"), content_type="image/svg+xml")
+                async with without_connection(db):
+                    svg_url = await run_in_threadpool(storage.put, key, svg_content.encode("utf-8"), content_type="image/svg+xml")
                 updates.append("svg_file = ?")
                 params.append(svg_url)
 
@@ -648,7 +653,8 @@ async def update_map(map_id: int, data: MapUpdate, account = Depends(require_edi
             if thumb_svg:
                 thumb_key = f"maps/{existing_row['slug']}-thumb.svg"
                 storage = build_storage_from_env()
-                thumb_url = storage.put(thumb_key, thumb_svg.encode("utf-8"), content_type="image/svg+xml")
+                async with without_connection(db):
+                    thumb_url = await run_in_threadpool(storage.put, thumb_key, thumb_svg.encode("utf-8"), content_type="image/svg+xml")
                 updates.append("thumbnail_file = ?")
                 params.append(thumb_url)
             else:
@@ -686,7 +692,8 @@ async def update_map(map_id: int, data: MapUpdate, account = Depends(require_edi
         eff_lon = data.lon if data.lon is not None else existing_row.get("lon")
         if eff_lat is not None and eff_lon is not None:
             try:
-                geocoded = await reverse_geocode(eff_lat, eff_lon)
+                async with without_connection(db):
+                    geocoded = await reverse_geocode(eff_lat, eff_lon)
                 if geocoded:
                     updates.append("place_name = ?")
                     params.append(geocoded[0])
@@ -770,7 +777,8 @@ async def upload_map_underlay(
     slug = rows[0]["slug"]
     key = storage_key(f"maps/{slug}/underlay", ext)
     storage = build_storage_from_env()
-    url = storage.put(key, data, content_type=file.content_type)
+    async with without_connection(db):
+        url = await run_in_threadpool(storage.put, key, data, content_type=file.content_type)
     return {"url": url}
 
 

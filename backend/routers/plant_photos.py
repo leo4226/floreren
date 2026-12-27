@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from database import db_dep, get_db as _get_db
+from services.db_adapter import without_connection
 from auth import get_current_account, require_editor
 from services.photo_check import check_photo
 from services.scheduling import calculate_next_due
@@ -201,13 +202,15 @@ async def upload_plant_photo(
     key = storage_key(f"photos/{account['household_id']}/{plant_id}")
     storage = build_storage_from_env()
     try:
-        url = storage.put(
-            key, data, content_type=file.content_type or "image/jpeg",
-            cache_control=IMMUTABLE_CACHE,
-        )
+        async with without_connection(db):
+            url = await run_in_threadpool(
+                storage.put, key, data, content_type=file.content_type or "image/jpeg",
+                cache_control=IMMUTABLE_CACHE,
+            )
     except Exception as exc:
         raise HTTPException(502, f"Photo storage failed: {exc}")
-    thumb_url = await run_in_threadpool(_store_thumbnail, storage, key, data)
+    async with without_connection(db):
+        thumb_url = await run_in_threadpool(_store_thumbnail, storage, key, data)
 
     ts = _parse_taken_at(taken_at) if taken_at else datetime.now().replace(microsecond=0)
     try:

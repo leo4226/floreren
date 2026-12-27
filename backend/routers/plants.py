@@ -7,6 +7,7 @@ from datetime import date as _date, datetime as _datetime, timedelta as _timedel
 from fastapi import APIRouter, BackgroundTasks, UploadFile, File, HTTPException, Depends
 
 from database import db_dep
+from services.db_adapter import without_connection
 from auth import get_current_account, require_editor
 from models import PlantOut, PlantCreate, PlantUpdate, CareScheduleOut, CareScheduleSyncInput, PlantPositionUpdate, PlantContainerUpdate, PlantGroundZoneUpdate, BulkArchiveInput, PlacementCreate, PlacementUpdate, SecondaryMarkerOut
 from routers.icons import resolve_placement_icon, match_icon_key
@@ -602,7 +603,8 @@ async def retry_plant_species(plant_id: int, db = Depends(db_dep), account = Dep
     # If thresholds are still missing, retry those too
     if not plant.get("care_thresholds"):
         try:
-            thresholds = await generate_thresholds(plant["name"], plant.get("species"))
+            async with without_connection(db):
+                thresholds = await generate_thresholds(plant["name"], plant.get("species"))
             thresholds_json = json.dumps(thresholds)
             await db.execute(
                 "UPDATE plants SET care_thresholds = ? WHERE id = ?",

@@ -5,6 +5,7 @@ import base64
 import json
 import time
 from database import db_dep
+from services.db_adapter import without_connection
 from auth import get_current_account, require_editor
 from starlette.concurrency import run_in_threadpool
 
@@ -174,7 +175,8 @@ async def create_sighting(body: WeedSightingCreate, db=Depends(db_dep), account=
             data, content_type = decoded
             try:
                 key = storage_key("field-observations", extension_for(content_type))
-                photo_url = await run_in_threadpool(storage.put, key, data, content_type)
+                async with without_connection(db):
+                    photo_url = await run_in_threadpool(storage.put, key, data, content_type)
             except Exception:
                 logger.warning("Weed sighting photo upload failed")
     cursor = await db.execute(

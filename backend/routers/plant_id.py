@@ -23,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 from services.deferred import fire_and_forget
 
 from database import db_dep
+from services.db_adapter import without_connection
 from auth import require_editor
 from services.plant_id import identify, PlantIdQuotaExceeded, PlantIdServiceError
 # bioclip_id is lazily imported in _bioclip_identify (local fallback branch)
@@ -618,11 +619,12 @@ async def _bioclip_identify(image_bytes_list: list[bytes], db, lang: str = "nl",
             for i, extra in enumerate(image_bytes_list[1:], start=2):
                 files.append(("extra_images", (f"angle-{i}.jpg", extra, "image/jpeg")))
             async with httpx.AsyncClient(timeout=30) as client:
-                resp = await client.post(
-                    f"{worker_url.rstrip('/')}/identify",
-                    files=files,
-                    headers=_worker_headers(),
-                )
+                async with without_connection(db):
+                    resp = await client.post(
+                        f"{worker_url.rstrip('/')}/identify",
+                        files=files,
+                        headers=_worker_headers(),
+                    )
                 engine_ms = _elapsed_ms(engine_started)
                 if resp.status_code == 200:
                     data = resp.json()
@@ -858,7 +860,8 @@ async def identify_endpoint(
     await _check_quota(db, account, lang)
 
     try:
-        candidates = await identify(image_bytes_list[0], lang=lang)
+        async with without_connection(db):
+            candidates = await identify(image_bytes_list[0], lang=lang)
     except PlantIdQuotaExceeded:
         raise HTTPException(
             status_code=503,
@@ -1121,7 +1124,8 @@ async def identify_commit(
     # boto3 is synchronous — run the R2 upload in a worker thread so it can't
     # block the event loop (a single stalled upload used to freeze every
     # concurrent request on this one small machine).
-    photo_path = await run_in_threadpool(_save_identify_photo, image_bytes)
+    async with without_connection(db):
+        photo_path = await run_in_threadpool(_save_identify_photo, image_bytes)
 
     # Close the telemetry loop: which species did the user actually keep, and
     # from whose candidate list? This is what makes "BioCLIP missed, PlantNet

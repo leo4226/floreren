@@ -6,6 +6,7 @@ import re
 import httpx
 
 from llm_config import LLM_API_KEY, LLM_CHAT_URL, LLM_MODEL, LLM_PHENOLOGY_MODEL
+from services.db_adapter import without_connection
 from services.deferred import fire_and_forget
 from services.phenology import parse_phenology
 
@@ -219,7 +220,8 @@ async def _generate_species(plant_name: str) -> dict:
 
 async def ensure_phenology(db, species_id: int, name_hint: str) -> None:
     try:
-        data = await _generate_species(name_hint)
+        async with without_connection(db):
+            data = await _generate_species(name_hint)
     except Exception:
         return
     phen = data.get("phenology") or data
@@ -277,7 +279,8 @@ async def regenerate_species_phenology(
 
     for attempt in range(2):
         try:
-            data = await _generate_species(lookup_name)
+            async with without_connection(db):
+                data = await _generate_species(lookup_name)
             break
         except (httpx.TransportError, json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
             if attempt == 1:
@@ -287,7 +290,8 @@ async def regenerate_species_phenology(
                 species_id,
                 type(exc).__name__,
             )
-            await asyncio.sleep(_PHENOLOGY_RETRY_DELAY_SECONDS)
+            async with without_connection(db):
+                await asyncio.sleep(_PHENOLOGY_RETRY_DELAY_SECONDS)
     phen = data.get("phenology") or data
     if not isinstance(phen, dict) or not phen.get("months"):
         return False  # generation didn't yield a usable calendar; keep as-is
@@ -365,7 +369,8 @@ async def ensure_species_localized_names(
     if not (missing_nl or missing_en or missing_latin):
         return False
 
-    data = await _generate_names(lookup_name)
+    async with without_connection(db):
+        data = await _generate_names(lookup_name)
     updates: list[str] = []
     params: list = []
     generated_latin = _text_or_none(data.get("latin_name"))
@@ -426,7 +431,8 @@ async def get_or_create_species(db, plant_name: str) -> int:
     # New species: create the row from a fast names-only call so the user
     # flow (identify commit / plant create) returns in seconds; the full
     # phenology calendar is generated right after, in the background.
-    data = await _generate_names(plant_name)
+    async with without_connection(db):
+        data = await _generate_names(plant_name)
     slug = data.get("slug") or plant_name.lower().replace(" ", "-")
 
     cursor = await db.execute(
@@ -788,7 +794,8 @@ async def backfill_missing_facts(
 
         processed += 1
         try:
-            facts = await _generate_fact_with_retries(plant_name, latin_name)
+            async with without_connection(db):
+                facts = await _generate_fact_with_retries(plant_name, latin_name)
             if not str(phenology.get("interesting_facts_nl") or "").strip():
                 phenology["interesting_facts_nl"] = facts["fact_nl"]
             if not str(phenology.get("interesting_facts_en") or "").strip():

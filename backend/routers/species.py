@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 import json
 from database import db_dep
+from services.db_adapter import without_connection
 from auth import get_current_account
 from models import PlantSpeciesOut, SpeciesSearchResponse, PlantSpeciesSearchResult, SpeciesImageOut
 from species_service import get_species_by_id, search_species
@@ -239,7 +240,8 @@ async def get_species_fun_fact(
         if fallback:
             return fallback
 
-    fact_nl, fact_en = await _generate_fun_fact(r["latin_name"], r["common_name_nl"])
+    async with without_connection(db):
+        fact_nl, fact_en = await _generate_fun_fact(r["latin_name"], r["common_name_nl"])
     merged_nl = cached_nl or str(fact_nl or "").strip()
     merged_en = cached_en or str(fact_en or "").strip()
     generated = _normalise_fun_fact(merged_nl, merged_en)

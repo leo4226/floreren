@@ -122,46 +122,73 @@ class DbAdapter:
       row = await cursor.fetchone()            → returns dict | None
     """
 
-    def __init__(self, conn: asyncpg.Connection) -> None:
+    def __init__(
+        self, conn: asyncpg.Connection | None = None, *, pool: asyncpg.Pool | None = None,
+    ) -> None:
+        """With a `pool` the connection is taken at the first query, and can be
+        handed back in between (`released`); close() returns it."""
         self._conn = conn
+        self._pool = pool
         self.lastrowid: int | None = None
         self.rowcount: int = 0
         self._last_result: list[dict] | None = None
 
+    async def _connection(self) -> asyncpg.Connection:
+        if self._conn is None:
+            assert self._pool is not None, "DbAdapter has no connection and no pool"
+            self._conn = await self._pool.acquire()
+        return self._conn
+
+    async def close(self) -> None:
+        """Hand the connection back to the pool. The next query takes one again."""
+        if self._pool is not None and self._conn is not None:
+            conn, self._conn = self._conn, None
+            await self._pool.release(conn)
+
+    @asynccontextmanager
+    async def released(self):
+        """Hold no connection inside this block; see `without_connection`.
+        Inside a transaction it is kept: letting go would undo the work."""
+        if self._conn is not None and not self._conn.is_in_transaction():
+            await self.close()
+        yield
+
     async def execute_fetchall(
         self, sql: str, params: tuple | list = ()
     ) -> list[dict]:
-        rows = await self._conn.fetch(qm_to_pg(sql), *params)
+        conn = await self._connection()
+        rows = await conn.fetch(qm_to_pg(sql), *params)
         return [dict(r) for r in rows]
 
     async def execute(self, sql: str, params: tuple | list = ()) -> "DbAdapter":
+        conn = await self._connection()
         pg_sql = qm_to_pg(sql)
         head = pg_sql.lstrip().upper()
 
         if head.startswith("INSERT") and "RETURNING" not in head and can_return_id(pg_sql):
             pg_sql_returning = pg_sql.rstrip(" ;") + " RETURNING id"
-            row = await self._conn.fetchrow(pg_sql_returning, *params)
+            row = await conn.fetchrow(pg_sql_returning, *params)
             self.lastrowid = row["id"] if row else None
             self._last_result = None
         elif head.startswith("INSERT") and "RETURNING" not in head:
             # A table with no id column: run it as-is. There is no row id to
             # report, and callers writing to these tables do not ask for one.
-            await self._conn.execute(pg_sql, *params)
+            await conn.execute(pg_sql, *params)
             self.lastrowid = None
             self._last_result = None
         elif head.startswith("INSERT") and "RETURNING ID" in head:
-            row = await self._conn.fetchrow(pg_sql, *params)
+            row = await conn.fetchrow(pg_sql, *params)
             self.lastrowid = row["id"] if row else None
             self._last_result = None
         elif head.startswith("SELECT") or head.startswith("WITH"):
             # Return rows so fetchall()/fetchone() work
-            rows = await self._conn.fetch(pg_sql, *params)
+            rows = await conn.fetch(pg_sql, *params)
             self._last_result = [dict(r) for r in rows]
             self.lastrowid = None
         else:
             # DELETE, UPDATE, etc. — no rows returned
             # asyncpg returns a status string like "DELETE 1" or "UPDATE 0"
-            status = await self._conn.execute(pg_sql, *params)
+            status = await conn.execute(pg_sql, *params)
             self._last_result = None
             self.lastrowid = None
             try:
@@ -179,9 +206,26 @@ class DbAdapter:
     @asynccontextmanager
     async def transaction(self):
         """Run a group of adapter statements in one asyncpg transaction."""
-        async with self._conn.transaction():
+        conn = await self._connection()
+        async with conn.transaction():
             yield self
 
     async def commit(self) -> None:
         # asyncpg auto-commits outside an explicit transaction. No-op here.
         return
+
+
+@asynccontextmanager
+async def without_connection(db):
+    """Wrap every slow call to the outside (AI, photo worker, storage) in this
+    when `db` is a request's connection.
+
+    The pool has ten connections. A request that waits thirty seconds for a
+    model while holding one is a tenth of the app standing still.
+    """
+    released = getattr(db, "released", None)
+    if not callable(released):  # SQLite in tests: one connection, no pool
+        yield
+        return
+    async with released():
+        yield
