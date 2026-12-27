@@ -2080,6 +2080,7 @@ export type Translations = {
     }
     knownWeed: string
     notAWeed: string
+    words: Record<string, string>
     logSighting: string
     sightingSheet: {
       title: string
@@ -2114,7 +2115,6 @@ export type Translations = {
       habitat: string
       appearance: string
       native: string
-      edible: string
       flowering: string
       removalTip: string
     }

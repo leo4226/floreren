@@ -32,15 +32,22 @@ export function fieldObservationHeroPhoto(observation: WeedSightingOut): string 
   return observation.photo_url ?? null
 }
 
-export function buildFieldObservationLogEntry(observation: WeedSightingOut): FieldObservationLogbookEntry {
+/** The plant in the reader's language; the field guide always has the Dutch name. */
+export function weedName(
+  weed: { weed_name: string; weed_name_en?: string | null }, locale: string,
+): string {
+  return (locale.startsWith('en') && weed.weed_name_en) || weed.weed_name
+}
+
+export function buildFieldObservationLogEntry(observation: WeedSightingOut, locale: string): FieldObservationLogbookEntry {
   return {
     kind: 'field-observation',
     id: `field-observation-${observation.id}`,
     occurred_at: observation.sighted_at,
-    title: observation.weed_name,
+    title: weedName(observation, locale),
     subtitle: observation.latin_name,
     image_url: fieldObservationHeroPhoto(observation),
-    href: `/field-journal?sighting=${observation.id}`,
+    href: `/log?sighting=${observation.id}`,
     map_id: observation.map_id,
     notes: observation.notes ?? null,
     observation,
@@ -59,9 +66,10 @@ export function buildCareLogEntry(entry: RecentLogEntry): CareLogbookEntry {
 export function combineLogbookTimeline(
   careEntries: RecentLogEntry[],
   fieldObservations: WeedSightingOut[],
+  locale: string,
 ): LogbookTimelineEntry[] {
   return [
     ...careEntries.map(buildCareLogEntry),
-    ...fieldObservations.map(buildFieldObservationLogEntry),
+    ...fieldObservations.map((o) => buildFieldObservationLogEntry(o, locale)),
   ].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime())
 }

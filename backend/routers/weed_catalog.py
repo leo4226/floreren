@@ -2,6 +2,7 @@ import json
 
 from fastapi import APIRouter, Depends, Query, HTTPException
 from database import db_dep
+from services.weed_catalog_data import LATIN_SYNONYMS, WEEDS_EN
 from models import WeedSpeciesOut, WeedSpeciesListItem, WeedAppearanceOut, WeedHabitatOut, WeedRemovalOut
 
 router = APIRouter(tags=["weed-catalog"])
@@ -56,7 +57,9 @@ def _row_to_listitem(row: dict) -> WeedSpeciesListItem:
         id=row["id"],
         slug=row["slug"],
         common_name_nl=row["common_name_nl"],
+        common_name_en=WEEDS_EN.get(row["slug"], (None,))[0],
         latin_name=row["latin_name"],
+        latin_synonyms=LATIN_SYNONYMS.get(row["slug"], []),
         family=row.get("family"),
         flower_color=appearance.get("flower_color") if appearance else None,
         places=habitat.get("places", []) if habitat else [],

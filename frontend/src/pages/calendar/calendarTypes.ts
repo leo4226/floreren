@@ -78,6 +78,7 @@ export interface CalendarEvent {
   status?: 'scheduled' | 'completed'
   plant_id: number | null
   plant_name: string | null
+  species?: string | null
   species_common_name_nl?: string | null
   species_common_name_en?: string | null
   plant_icon_variant: string | null

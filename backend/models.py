@@ -876,7 +876,9 @@ class WeedSpeciesListItem(BaseModel):
     id: int
     slug: str
     common_name_nl: str
+    common_name_en: str | None = None
     latin_name: str
+    latin_synonyms: list[str] = []
     family: str | None = None
     flower_color: str | None = None
     places: list[str] = []
@@ -896,6 +898,7 @@ class WeedSightingOut(BaseModel):
     id: int
     weed_id: int
     weed_name: str | None = None
+    weed_name_en: str | None = None
     weed_slug: str | None = None
     latin_name: str | None = None
     removal_difficulty: str | None = None
@@ -1220,6 +1223,7 @@ class CalendarEventOut(BaseModel):
     plant_id: int | None
     plant_name: str | None
     plant_icon_variant: str | None
+    species: str | None = None
     species_common_name_nl: str | None = None
     species_common_name_en: str | None = None
     schedule_id: int | None

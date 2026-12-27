@@ -6,6 +6,7 @@ import json
 import time
 from database import db_dep
 from services.db_adapter import without_connection
+from services.weed_catalog_data import WEEDS_EN
 from auth import get_current_account, require_editor
 from starlette.concurrency import run_in_threadpool
 
@@ -24,6 +25,8 @@ class SightingDetailOut(WeedSightingOut):
     removal_json: dict | None = None
     common_name_nl: str | None = None
     common_name_en: str | None = None
+    recognise_en: str | None = None
+    removal_tip_en: str | None = None
     family: str | None = None
     flowering_months: list[int] = []
     native_status: str | None = None
@@ -65,10 +68,16 @@ def _bool_or_none(value) -> bool | None:
     return bool(value)
 
 
+def _english(slug: str) -> tuple[str | None, str | None, str | None, str | None]:
+    """Name, fun fact, how to recognise it, management tip."""
+    return WEEDS_EN.get(slug, (None, None, None, None))
+
+
 def _build_sighting(row) -> WeedSightingOut:
     return WeedSightingOut(
         id=row["id"], weed_id=row["weed_id"],
-        weed_name=row["weed_name"], weed_slug=row["weed_slug"],
+        weed_name=row["weed_name"], weed_name_en=_english(row["weed_slug"])[0],
+        weed_slug=row["weed_slug"],
         latin_name=row["latin_name"],
         removal_difficulty=_removal_difficulty(row.get("removal_json")),
         map_id=row["map_id"], map_x=row["map_x"], map_y=row["map_y"],
@@ -138,19 +147,23 @@ async def get_sighting(sighting_id: int, db=Depends(db_dep), account=Depends(get
         "edible_note": row.get("edible_note"),
     }
 
+    name_en, fact_en, recognise_en, tip_en = _english(row["weed_slug"])
     return SightingDetailOut(
         id=row["id"], weed_id=row["weed_id"],
-        weed_name=row["weed_name"], weed_slug=row["weed_slug"],
+        weed_name=row["weed_name"], weed_name_en=_english(row["weed_slug"])[0],
+        weed_slug=row["weed_slug"],
         latin_name=row["latin_name"],
         removal_difficulty=_removal_difficulty(row.get("removal_json")),
         map_id=row["map_id"], map_x=row["map_x"], map_y=row["map_y"],
         notes=row.get("notes"), sighted_at=str(row["sighted_at"]),
         photo_url=row.get("photo_url"), created_at=row.get("created_at"),
         ecology_data=ecology_data,
-        fun_fact_nl=row.get("interesting"), fun_fact_en=None,
+        fun_fact_nl=row.get("interesting"), fun_fact_en=fact_en,
         removal_json=removal if isinstance(removal, dict) else None,
         common_name_nl=row.get("common_name_nl"),
-        common_name_en=None,
+        common_name_en=name_en,
+        recognise_en=recognise_en,
+        removal_tip_en=tip_en,
         family=row.get("family"),
         flowering_months=flowering_months if isinstance(flowering_months, list) else [],
         native_status="native" if native_to_nl is True else "introduced" if native_to_nl is False else None,

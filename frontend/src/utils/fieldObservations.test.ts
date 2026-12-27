@@ -40,21 +40,21 @@ describe('field observation logbook model', () => {
   })
 
   it('builds a logbook entry for field observations that links back to the field journal', () => {
-    expect(buildFieldObservationLogEntry(observation)).toMatchObject({
+    expect(buildFieldObservationLogEntry(observation, 'nl-NL')).toMatchObject({
       kind: 'field-observation',
       id: 'field-observation-11',
       occurred_at: '2026-07-07T09:30:00',
       title: 'Paardenbloem',
       subtitle: 'Taraxacum officinale',
       image_url: 'https://cdn.test/observations/11.jpg',
-      href: '/field-journal?sighting=11',
+      href: '/log?sighting=11',
       map_id: 7,
       notes: 'Bij de vijver',
     })
   })
 
   it('merges care actions and field observations into one newest-first logbook timeline', () => {
-    const timeline = combineLogbookTimeline([careEntry], [observation])
+    const timeline = combineLogbookTimeline([careEntry], [observation], 'nl-NL')
 
     expect(timeline.map((entry) => entry.id)).toEqual([
       'field-observation-11',

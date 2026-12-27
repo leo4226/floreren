@@ -472,7 +472,7 @@ async def _completion_history(
         """
         SELECT cl.id AS care_log_id, cl.plant_id, cl.care_type, cl.done_at,
                p.name AS plant_name, p.icon_key AS plant_icon_variant,
-               p.map_id, m.name AS map_name,
+               p.map_id, m.name AS map_name, p.species,
                sp.common_name_nl AS species_common_name_nl,
                sp.common_name_en AS species_common_name_en
         FROM care_log cl
@@ -524,6 +524,7 @@ async def _completion_history(
             status="completed",
             plant_id=row["plant_id"],
             plant_name=row["plant_name"],
+            species=row["species"],
             species_common_name_nl=row["species_common_name_nl"],
             species_common_name_en=row["species_common_name_en"],
             plant_icon_variant=row["plant_icon_variant"],
@@ -647,7 +648,7 @@ async def list_calendar_events(
     plant_params: tuple = (account["household_id"],)
 
     plants = await db.execute_fetchall(
-        "SELECT p.id, p.name, p.species_id, p.map_id, m.name AS map_name, m.map_type, p.container_id, p.ground_zone_id, "
+        "SELECT p.id, p.name, p.species, p.species_id, p.map_id, m.name AS map_name, m.map_type, p.container_id, p.ground_zone_id, "
         "p.care_profile, p.care_thresholds, p.icon_key, p.mulch, p.measured_sun_hours "
         "FROM plants p LEFT JOIN maps m ON p.map_id = m.id "
         "WHERE p.household_id = ? AND p.is_active = 1",
@@ -846,6 +847,7 @@ async def list_calendar_events(
                 type=ct,
                 plant_id=pid,
                 plant_name=r["plant_name"],
+                species=plant.get("species"),
                 species_common_name_nl=sp.get("nl"),
                 species_common_name_en=sp.get("en"),
                 plant_icon_variant=r["plant_icon_variant"],
@@ -951,6 +953,7 @@ async def list_calendar_events(
                     type=ct,
                     plant_id=pid,
                     plant_name=r["plant_name"],
+                    species=plant.get("species"),
                     species_common_name_nl=sp.get("nl"),
                     species_common_name_en=sp.get("en"),
                     plant_icon_variant=r["plant_icon_variant"],

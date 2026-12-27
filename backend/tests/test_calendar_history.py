@@ -70,7 +70,7 @@ async def test_calendar_history_returns_successful_logs_on_actual_completion_dat
           (602, 502, 'prune', '2026-07-10 19:15:00', FALSE),
           (603, 503, 'water', '2026-07-10 20:00:00', TRUE),
           (604, 504, 'water', '2026-07-10 22:30:00', FALSE);
-        UPDATE plants SET species_id = 71 WHERE id = 502;
+        UPDATE plants SET species_id = 71, species = 'Monstera deliciosa' WHERE id = 502;
     """)
     await history_db.commit()
 
@@ -94,6 +94,7 @@ async def test_calendar_history_returns_successful_logs_on_actual_completion_dat
     assert completed[0]['map_name'] == 'Garden'
     # A finished job carries the species names too, or it can't be translated.
     assert completed[0]['species_common_name_en'] is None
+    assert completed[1]['species'] == 'Monstera deliciosa'
     assert completed[1]['species_common_name_nl'] == 'Gatenplant'
     assert completed[1]['species_common_name_en'] == 'Swiss cheese plant'
 
