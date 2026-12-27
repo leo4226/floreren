@@ -28,7 +28,6 @@
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 
 const DIST = resolve(process.cwd(), 'dist')
@@ -47,8 +46,20 @@ const WIDTHS = [
   [1280, 'desktop'],
 ]
 
-/** Routes worth guarding. Each must render without a real backend. */
-const ROUTES = ['/plants', '/photo-round', '/calendar', '/settings']
+/**
+ * Routes worth guarding, each with fixture text that must be on the page.
+ *
+ * An error page or an empty garden has nothing in it to clip, so it passes at
+ * every width. This guard did exactly that: the production build calls
+ * api.floreren.app, those calls were aborted, and it measured empty pages.
+ */
+const ROUTES = [
+  // Inside the grid: the "did you know" card also names a plant.
+  { route: '/plants', within: '.plants-grid', shows: ['Hortensia', 'Lavendel', 'Buxus'] },
+  { route: '/photo-round', within: 'body', shows: ['Hortensia'] },
+  { route: '/calendar', within: 'body', shows: ['Hortensia', 'Lavendel'] },
+  { route: '/settings', within: 'body', shows: ['Tuinhuis'] },
+]
 
 /**
  * Known offenders, kept in the same spirit as the i18n guard's ignore list:
@@ -74,7 +85,10 @@ function serve() {
     const server = createServer(async (req, res) => {
       const path = decodeURIComponent((req.url || '/').split('?')[0])
       let file = join(DIST, path)
-      if (!existsSync(file) || !extname(file)) file = join(DIST, 'index.html')
+      // Only page routes fall back to the app. A missing file is a 404: Vercel's
+      // analytics script does not exist here, and index.html served in its place
+      // throws a syntax error on every page.
+      if (!extname(path)) file = join(DIST, 'index.html')
       try {
         const body = await readFile(file)
         res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
@@ -107,7 +121,33 @@ const PLANTS = [1, 2, 3].map(id => ({
   care_status: 'good', temp_status: 'comfortable',
 }))
 
+// Local date, like the browser's: in UTC this is still yesterday after midnight.
+const TODAY = new Date().toLocaleDateString('sv-SE')
+const MAP_REF = { id: 1, name: 'Tuin', map_type: 'outdoor' }
+const CAPABILITIES = { can_edit: true, can_manage_household: true }
+
+const calendarEvent = (plant, type) => ({
+  id: `${type}-${plant.id}`, date: TODAY, type, status: 'scheduled',
+  plant_id: plant.id, plant_name: plant.name, plant_icon_variant: null,
+  schedule_id: plant.id, map_id: 1, map_name: 'Tuin', overdue: false,
+  severity: null, color: null, icon: null, grouped: false, group_count: null,
+  group_member_schedule_ids: null, weather_triggered: false,
+})
+
+/**
+ * Exact paths, not prefixes: `/api/plants` must not also answer
+ * `/api/plants/1/photos` with a list of plants. An endpoint the app reads as
+ * an object needs an object here, because the `[]` fallback crashes on the
+ * first nested field.
+ */
 const FIXTURES = {
+  // Edit rights, or the write surfaces (photo round, select, add) are replaced
+  // by a read-only notice and never get measured.
+  '/api/auth/me': {
+    id: 1, household_id: 1, email: 'leon@example.com', name: 'Leon', avatar: null,
+    is_admin: false, household_name: 'Tuinhuis', role: 'owner', capabilities: CAPABILITIES,
+  },
+  '/api/users': [{ id: 1, name: 'Leon', avatar: null, language: 'nl', account_id: 1 }],
   '/api/plants': PLANTS,
   '/api/photo-round': PLANTS.map(p => ({
     plant_id: p.id, name: p.name, map_id: 1, map_name: 'Tuin',
@@ -119,6 +159,50 @@ const FIXTURES = {
     scale_info: null, sort_order: 0, canvas_data: null, thumbnail_file: null,
     map_type: 'outdoor', lat: 52.37, lon: 4.85, bearing: 0,
   }],
+  '/api/plant-fact': {
+    plant_id: 1, plant_name: 'Hortensia', icon_key: null,
+    fact_nl: 'De kleur van de bloem hangt af van de zuurgraad van de grond.',
+    fact_en: 'The flower colour depends on how acidic the soil is.',
+    species_name_nl: 'Hortensia', species_name_en: 'Hydrangea',
+  },
+  '/api/calendar/events': [calendarEvent(PLANTS[0], 'water'), calendarEvent(PLANTS[1], 'prune')],
+  '/api/household/members': [{
+    id: 1, name: 'Leon', email: 'leon@example.com', avatar: null,
+    created_at: '2026-01-01T09:00:00', role: 'owner', capabilities: CAPABILITIES,
+    user_id: 1, is_self: true,
+  }],
+  '/api/household/calendar-grouping': {
+    rules: [{ map_id: 1, care_types: ['water'] }], maps: [MAP_REF],
+    care_types: ['water'], map_ids: [1], outdoor_maps: [{ id: 1, name: 'Tuin' }],
+  },
+  '/api/household/care-rhythm': {
+    saved: true, maps: [MAP_REF],
+    config: { indoor_weekdays: [6], outdoor_weekdays: [2, 5], map_overrides: [] },
+  },
+  '/api/calendar/water-outlook': { generated_at: `${TODAY}T06:00:00`, maps: [] },
+  '/api/calendar/subscription': { active: false, config: null, created_at: null },
+  '/api/calendar/outlook': {
+    available: true, connected: false, needs_reconnect: false, error: null,
+    address: null, last_synced_at: null, config: null,
+  },
+  '/api/settings/notifications': {
+    digest_enabled: true, digest_time: '08:00', push_enabled: false,
+    quiet_start: null, quiet_end: null, muted_care_types: [],
+  },
+  // Real lists, empty on purpose.
+  '/api/locations': [],
+  '/api/icon-catalog': [],
+  '/api/care/log': [],
+  '/api/integrations/tokens': [],
+}
+
+/** Endpoints that fell through to `[]`, printed at the end so gaps are seen. */
+const unanswered = new Set()
+
+/** Is all the expected fixture text on the page? */
+const SHOWN = ({ within, shows }) => {
+  const text = document.querySelector(within)?.innerText ?? ''
+  return shows.every(s => text.includes(s))
 }
 
 /**
@@ -137,7 +221,11 @@ const PROBE = () => {
     const cls = typeof el.className === 'string' && el.className
       ? '.' + el.className.trim().split(/\s+/)[0] : ''
     const id = `${el.tagName.toLowerCase()}${cls}`
-    if (el.scrollWidth > Math.ceil(box.width) + 1) {
+    // Text that ends in "…" was shortened on purpose. Only for plain text: a
+    // button cut off inside such a box is still a bug.
+    const shortened = el.childElementCount === 0
+      && getComputedStyle(el).textOverflow === 'ellipsis'
+    if (!shortened && el.scrollWidth > Math.ceil(box.width) + 1) {
       found.push(`${id} overflows its box (${Math.round(box.width)} → ${el.scrollWidth}px)`)
     }
     if (box.right > window.innerWidth + 1 && box.width < window.innerWidth) {
@@ -166,32 +254,46 @@ for (const [width, label] of WIDTHS) {
   })
   await ctx.addInitScript(() => localStorage.setItem('floreren-token', 'layout-guard'))
   const page = await ctx.newPage()
+  // A crashed page is as empty as an unloaded one.
+  const crashes = []
+  page.on('pageerror', e => crashes.push(`the page threw: ${e.message}`))
   // Route everything, not just /api. Anything off this host — fonts, R2
   // images, tiles — has no route out of a sandbox and stalls until it times
   // out, which turned a 2-second page load into a 2-minute one at zero CPU.
   // Blocking them also makes the run deterministic and offline-safe.
   await page.route('**', route => {
     const url = new URL(route.request().url())
-    if (url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
-      return route.abort()
+    // The production build calls api.floreren.app (see .env.production); a build
+    // with VITE_API_BASE_URL=/api calls this host. Answer both.
+    const isApi = url.pathname.startsWith('/api/') || url.hostname.startsWith('api.')
+    if (!isApi) {
+      const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+      return local ? route.continue() : route.abort()
     }
-    if (!url.pathname.startsWith('/api/')) return route.continue()
-    const key = Object.keys(FIXTURES).find(k => url.pathname.startsWith(k))
-    route.fulfill({
+    const path = url.pathname.startsWith('/api/') ? url.pathname : `/api${url.pathname}`
+    if (!(path in FIXTURES)) unanswered.add(path)
+    return route.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify(key ? FIXTURES[key] : []),
+      body: JSON.stringify(FIXTURES[path] ?? []),
     })
   })
 
-  for (const route of ROUTES) {
+  for (const { route, within, shows } of ROUTES) {
     // Hard bound. A stalled navigation must fail the run, not hang it: an
     // unbounded goto in CI sits until the job timeout, hours later.
     await page.goto(`http://localhost:${port}${route}`, {
       waitUntil: 'domcontentloaded', timeout: 15000,
     })
+    // Wait for the content rather than a fixed time, so a slow runner is not a
+    // failure; then let late panels and transitions settle.
+    const rendered = await page.waitForFunction(SHOWN, { within, shows }, { timeout: 8000 })
+      .then(() => true, () => false)
     await page.waitForTimeout(700)
-    const found = (await page.evaluate(PROBE))
-      .filter(f => !BASELINE.some(b => f.includes(b)))
+    const found = [
+      ...new Set(crashes.splice(0)),
+      ...(rendered ? [] : [`fixtures not on the page, expected: ${shows.join(', ')}`]),
+      ...(await page.evaluate(PROBE)).filter(f => !BASELINE.some(b => f.includes(b))),
+    ]
     if (SHOTS) {
       await page.screenshot({
         path: join(SHOT_DIR, `${route.replace(/\//g, '') || 'root'}-${width}.png`),
@@ -213,12 +315,16 @@ for (const [width, label] of WIDTHS) {
 await browser.close()
 server.close()
 
+if (unanswered.size) {
+  console.log(`\nNo fixture, answered with []: ${[...unanswered].sort().join(', ')}`)
+}
 if (SHOTS) console.log(`\nScreenshots in ${SHOT_DIR}`)
 
 if (failures.length) {
   console.error(`\n${failures.length} layout problem(s):\n\n${failures.join('\n\n')}\n`)
-  console.error('Something is clipped or off screen at a real phone width.')
-  console.error('If it is genuinely harmless, add a substring to BASELINE in this file with a reason — that list must only shrink.')
+  console.error('Something is clipped or off screen at a real phone width, or a page did not')
+  console.error('render its fixtures. For the second, fix FIXTURES: the check measured nothing.')
+  console.error('If a clip is genuinely harmless, add a substring to BASELINE in this file with a reason — that list must only shrink.')
   process.exit(1)
 }
 console.log('\nNothing clipped at any tested width.')
