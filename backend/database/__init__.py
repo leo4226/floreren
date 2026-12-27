@@ -39,12 +39,19 @@ async def close_pool() -> None:
 async def get_db():
     """For scripts (seed, migrate). Routers should use db_dep instead."""
     assert _pool is not None, "Pool not initialised — call init_pool() first"
-    async with _pool.acquire() as conn:
-        yield DbAdapter(conn)
+    db = DbAdapter(pool=_pool)
+    try:
+        yield db
+    finally:
+        await db.close()
 
 
 async def db_dep():
-    """FastAPI dependency. Yields a DbAdapter."""
+    """FastAPI dependency. Yields a DbAdapter that takes its connection at the
+    first query. Around slow outside calls: `without_connection(db)`."""
     assert _pool is not None, "Pool not initialised — check lifespan"
-    async with _pool.acquire() as conn:
-        yield DbAdapter(conn)
+    db = DbAdapter(pool=_pool)
+    try:
+        yield db
+    finally:
+        await db.close()

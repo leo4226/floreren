@@ -3,7 +3,7 @@ import asyncio
 import os
 import pytest
 import asyncpg
-from services.db_adapter import DbAdapter, qm_to_pg
+from services.db_adapter import DbAdapter, without_connection, qm_to_pg
 
 
 def test_qm_to_pg_basic():
@@ -78,3 +78,69 @@ async def test_explicit_returning_passthrough(conn):
     db = DbAdapter(conn)
     cur = await db.execute("INSERT INTO t (name) VALUES (?) RETURNING id", ("x",))
     assert cur.lastrowid is not None
+
+
+class _PooledConn:
+    def __init__(self):
+        self.in_tx = False
+
+    async def fetch(self, sql, *params):
+        return []
+
+    def is_in_transaction(self):
+        return self.in_tx
+
+
+class _Pool:
+    def __init__(self):
+        self.out = 0
+        self.taken = 0
+
+    async def acquire(self):
+        self.out += 1
+        self.taken += 1
+        return _PooledConn()
+
+    async def release(self, conn):
+        self.out -= 1
+
+
+@pytest.mark.asyncio
+async def test_a_slow_outside_call_holds_no_connection():
+    pool = _Pool()
+    db = DbAdapter(pool=pool)
+    assert pool.out == 0  # taken at the first query, not before
+    await db.execute_fetchall("SELECT 1")
+    assert pool.out == 1
+
+    async with without_connection(db):
+        assert pool.out == 0
+    await db.execute_fetchall("SELECT 1")
+    assert (pool.out, pool.taken) == (1, 2)
+
+    await db.close()
+    await db.close()
+    assert pool.out == 0
+
+
+@pytest.mark.asyncio
+async def test_a_failing_outside_call_leaves_the_connection_returned():
+    pool = _Pool()
+    db = DbAdapter(pool=pool)
+    await db.execute_fetchall("SELECT 1")
+    with pytest.raises(TimeoutError):
+        async with without_connection(db):
+            raise TimeoutError
+    assert pool.out == 0
+    await db.execute_fetchall("SELECT 1")
+    assert pool.out == 1
+
+
+@pytest.mark.asyncio
+async def test_a_transaction_keeps_its_connection():
+    pool = _Pool()
+    db = DbAdapter(pool=pool)
+    await db.execute_fetchall("SELECT 1")
+    db._conn.in_tx = True
+    async with without_connection(db):
+        assert pool.out == 1

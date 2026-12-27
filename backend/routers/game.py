@@ -27,6 +27,7 @@ from jose import JWTError
 from pydantic import BaseModel, Field
 
 from database import db_dep
+from services.db_adapter import without_connection
 from services.rate_limit import rate_limit
 from auth import (
     create_guest_token,
@@ -291,7 +292,8 @@ async def _gather_references(db, plant: dict) -> list[str]:
             break
 
     if not encoded:
-        live = await _embed_url(plant.get("photo_path") or "")
+        async with without_connection(db):
+            live = await _embed_url(plant.get("photo_path") or "")
         if live:
             encoded.append(encode_vector(live))
 
@@ -340,10 +342,11 @@ async def _references_for_all(db, plants: list[dict]) -> dict[int, list[str]]:
 
     missing = [p for p in plants if not refs[p["id"]]]
     if missing:
-        live = await asyncio.gather(
-            *(_embed_url(p.get("photo_path") or "") for p in missing),
-            return_exceptions=True,
-        )
+        async with without_connection(db):
+            live = await asyncio.gather(
+                *(_embed_url(p.get("photo_path") or "") for p in missing),
+                return_exceptions=True,
+            )
         for plant, vector in zip(missing, live):
             if isinstance(vector, BaseException) or not vector:
                 continue
@@ -1359,7 +1362,8 @@ async def submit_answer(
             raw = body.image_data_url
             if "," in raw and raw.lstrip().startswith("data:"):
                 raw = raw.split(",", 1)[1]
-            scan_embedding = await _embed_bytes(base64.b64decode(raw))
+            async with without_connection(db):
+                scan_embedding = await _embed_bytes(base64.b64decode(raw))
         except Exception as exc:
             logger.warning("Game scan embed failed: %s", exc)
 
@@ -1446,7 +1450,8 @@ async def scan_answer(
     if not candidates:
         try:
             from services.plant_id import identify as plantnet_identify
-            plantnet = await plantnet_identify(image_bytes, lang=lang)
+            async with without_connection(db):
+                plantnet = await plantnet_identify(image_bytes, lang=lang)
             candidates = [c.scientific_name for c in plantnet[:3]]
         except Exception as exc:
             logger.warning("Game scan PlantNet fallback failed: %s", exc)
@@ -1459,7 +1464,8 @@ async def scan_answer(
     # worker too old to send the embedding).
     scan_embedding = getattr(result, "query_embedding_bytes", None) if result else None
     if scan_embedding is None:
-        scan_embedding = await _embed_bytes(image_bytes)
+        async with without_connection(db):
+            scan_embedding = await _embed_bytes(image_bytes)
 
     is_correct, kind = await _grade(db, rnd, candidates, scan_embedding)
     result = await _record_answer(

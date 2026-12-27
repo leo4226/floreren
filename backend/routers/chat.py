@@ -13,6 +13,7 @@ from services.identity import find_caller_user_id
 from services.rate_limit import account_rate_limit
 from care_types import STEKKIE_ACTIONABLE_CARE_TYPES
 from database import db_dep
+from services.db_adapter import without_connection
 from services.environment import get_rain_data, get_temp_data, household_location
 from services.care_task_service import classify_care_tasks, fetch_household_schedule_rows
 from services.garden_biodiversity import compute_for_map
@@ -1225,11 +1226,12 @@ async def proxy_chat(req: ChatRequest, db=Depends(db_dep), account=Depends(requi
             worker_headers = {"Content-Type": "application/json"}
             if CHATBOT_WORKER_TOKEN:
                 worker_headers["X-Worker-Token"] = CHATBOT_WORKER_TOKEN
-            resp = await client.post(
-                CHATBOT_URL,
-                json=bot_req.model_dump(),
-                headers=worker_headers,
-            )
+            async with without_connection(db):
+                resp = await client.post(
+                    CHATBOT_URL,
+                    json=bot_req.model_dump(),
+                    headers=worker_headers,
+                )
             resp.raise_for_status()
             data = resp.json()
             if "response" not in data:

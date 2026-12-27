@@ -25,6 +25,7 @@ import httpx
 logger = logging.getLogger(__name__)
 
 from llm_config import LLM_API_KEY, LLM_CHAT_URL, LLM_MODEL
+from services.db_adapter import without_connection
 
 GBIF_API = "https://api.gbif.org/v1"
 _VALID_SUN = {"full_sun", "partial_sun", "shade", "any"}
@@ -270,7 +271,8 @@ async def ensure_ecology(db, species_id: int) -> dict | None:
     if row.get("ecology_enriched_at") is not None and row.get("ecology_data_source") != "failed":
         return _row_to_dict(row)
 
-    profile = await enrich(row["latin_name"], row.get("gbif_taxon_key"))
+    async with without_connection(db):
+        profile = await enrich(row["latin_name"], row.get("gbif_taxon_key"))
     enriched_at = datetime.now(timezone.utc)
 
     await db.execute(
