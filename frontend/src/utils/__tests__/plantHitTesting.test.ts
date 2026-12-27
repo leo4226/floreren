@@ -95,7 +95,7 @@ describe('buildPlantHitCandidates', () => {
   it('builds every visible marker kind in deterministic category order', () => {
     const result = buildPlantHitCandidates({
       plants: [
-        plant(1, { icon_key: 'herb', species_common_name_en: 'Basil' }),
+        plant(1, { icon_key: 'herb', name: 'Basilicum', species_common_name_nl: 'Basilicum', species_common_name_en: 'Basil' }),
         plant(9, { is_locked: true }),
       ],
       objects: [object(10, [plant(2, { container_id: 10 })])],

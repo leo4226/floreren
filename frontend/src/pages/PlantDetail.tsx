@@ -2,7 +2,7 @@ import { useT } from '../context/LanguageContext'
 import { useEffect, useRef, useState, useMemo, type ReactNode } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useFloreren } from '../store/useFloreren'
-import type { Phenology, PlantWarningStateOut } from '../types'
+import type { Phenology, Plant, PlantWarningStateOut } from '../types'
 import CareIcon, { type CareIconType } from '../components/ui/CareIcon'
 import Glyph from '../components/ui/Glyph'
 import { plants as plantsApi, care } from '../api/client'
@@ -17,6 +17,7 @@ import EcologyCard from '../components/EcologyCard'
 import { getSunFit, sunProfileFor, SUN_FIT_COLORS, effectiveSunHours } from '../utils/plantSunRequirements'
 import PhaseCalendar from '../components/PhaseCalendar'
 import { resolveIconUrl } from '../utils/icons'
+import { plantDisplayName, plantSpeciesLine } from '../utils/plantDisplayName'
 import PageMasthead, { type MastheadStat } from '../components/ui/PageMasthead'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { buildPlantDetailActions } from '../utils/plantCareRecommendations'
@@ -46,12 +47,12 @@ function Section({ id, title, children }: { id?: string; title: string; children
 /** Prev/next navigation arrow for the desktop masthead. */
 function NavArrow({ dir, plant, t, onClick }: {
   dir: 'prev' | 'next'
-  plant: { id: number; name: string } | null
+  plant: Pick<Plant, 'id' | 'name' | 'species' | 'species_common_name_nl' | 'species_common_name_en'> | null
   t: ReturnType<typeof useT>
   onClick: () => void
 }) {
   if (!plant) return <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border/30 text-text-muted/30" aria-hidden>…</span>
-  const label = `${dir === 'prev' ? t.plantDetail.prevPlant : t.plantDetail.nextPlant}: ${plant.name}`
+  const label = `${dir === 'prev' ? t.plantDetail.prevPlant : t.plantDetail.nextPlant}: ${plantDisplayName(plant, t.locale)}`
   return (
     <button
       onClick={onClick}
@@ -470,15 +471,17 @@ export default function PlantDetail() {
 
   const locale = t.locale || 'nl-NL'
   const isEN = locale.startsWith('en')
+  const displayName = plantDisplayName(plant, locale)
+  const speciesLine = plantSpeciesLine(plant, locale)
 
   // ── Shared content blocks (identical markup in both layouts) ──
 
   const heroMedia = (frame: string) =>
     plant.photo_path ? (
-      <img src={plant.photo_path} alt={plant.name} className={`${frame} object-cover`} />
+      <img src={plant.photo_path} alt={displayName} className={`${frame} object-cover`} />
     ) : plant.icon_key ? (
       <div className={`${frame} flex items-center justify-center`} style={{ background: 'linear-gradient(145deg, #fef9ee 0%, #f2ebe6 100%)' }}>
-        <img src={resolveIconUrl(plant.icon_key)!} alt={plant.name} className="h-40 w-40 object-contain" />
+        <img src={resolveIconUrl(plant.icon_key)!} alt={displayName} className="h-40 w-40 object-contain" />
       </div>
     ) : (
       <div className={`${frame} bg-gradient-to-br from-primary/5 to-primary/15 flex items-center justify-center text-primary/60`}><Glyph name="leaf" size={64} /></div>
@@ -869,8 +872,8 @@ export default function PlantDetail() {
         <div style={{ maxWidth: 1800, margin: '0 auto' }}>
           <PageMasthead
             eyebrow={eyebrow}
-            title={plant.name}
-            accent={plant.species ?? undefined}
+            title={displayName}
+            accent={speciesLine ?? undefined}
             lede={plant.notes ? `"${plant.notes}"` : undefined}
             stats={stats}
             actions={
@@ -943,7 +946,7 @@ export default function PlantDetail() {
                 gap: 14,
               }}
             >
-              {plant.species && (
+              {speciesLine && (
                 <p
                   style={{
                     fontFamily: 'var(--font-heading)',
@@ -953,7 +956,7 @@ export default function PlantDetail() {
                     lineHeight: 1.3,
                   }}
                 >
-                  {plant.species}
+                  {speciesLine}
                 </p>
               )}
               {potAcquiredLine && (
@@ -1088,9 +1091,9 @@ export default function PlantDetail() {
                   ].filter(Boolean).join(' · ')}
                 </p>
               )}
-              <h1 className="font-heading text-2xl font-medium leading-tight tracking-tight">{plant.name}</h1>
-              {plant.species && (
-                <p className="font-heading italic text-sm text-text-muted mt-0.5">{plant.species}</p>
+              <h1 className="font-heading text-2xl font-medium leading-tight tracking-tight">{displayName}</h1>
+              {speciesLine && (
+                <p className="font-heading italic text-sm text-text-muted mt-0.5">{speciesLine}</p>
               )}
               {potAcquiredLine && (
                 <p className="font-mono text-[10px] text-text-muted mt-1.5">{potAcquiredLine}</p>

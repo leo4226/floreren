@@ -179,6 +179,7 @@ The app is fully bilingual Dutch/English; `accounts.language` ('nl'|'en') drives
 - **Bilingual data is written bilingual.** Species/content columns come in `*_nl`/`*_en` pairs; LLM generation must always produce both languages in one call. Never cross-fill languages silently at read time — generate the missing language instead, and only persist genuinely bilingual pairs (see `get_species_fun_fact`).
 - **Language flows explicitly**: `/plants/identify` and `/plants/identify/commit` take `?lang=`; commit returns localized `name_suggested` (`name_nl_suggested` is deprecated). The public share page (`/s/{token}`) renders in the **sharer's** account language.
 - **Place names are endonyms** (reverse geocode without `accept-language`): one stored `place_name` serves both languages.
+- **A plant shows its owner's name for it, with the species below** (`plantDisplayName` / `plantSpeciesLine` in `utils/plantDisplayName.ts`). A name that is only the species' own name is translated. Where outsiders look (the atlas), use `plantSpeciesName`: a nickname stays private.
 - **Verify new UI in English too.** Development is Dutch-first, so English-mode bugs are invisible unless you flip your account language to `en` and click through the feature once.
 
 ## Deployment

@@ -4,7 +4,7 @@ import { useT } from '../../context/LanguageContext'
 import { maps as mapsApi } from '../../api/client'
 import { gameApi, type GameCreateOptions } from '../../api/game'
 import type { MapInfo, MapPlant } from '../../types'
-import { plantDisplayName } from '../../utils/plantDisplayName'
+import { plantDisplayName, plantSpeciesLine } from '../../utils/plantDisplayName'
 import Glyph from '../ui/Glyph'
 import ReadOnlyBanner from '../ui/ReadOnlyBanner'
 import { userFacingError } from '../../utils/userFacingError'
@@ -509,6 +509,7 @@ export default function GameSetupSheet({ mapId, mapSlug, onClose, canEdit = true
               {plants.map((p) => {
                 const sel = selected.has(p.id)
                 const displayName = plantDisplayName(p, t.locale)
+                const speciesLine = plantSpeciesLine(p, t.locale)
                 return (
                   <button
                     key={`${p.mapId}-${p.id}`}
@@ -544,7 +545,7 @@ export default function GameSetupSheet({ mapId, mapSlug, onClose, canEdit = true
                             {p.mapName}
                           </>
                         )}
-                        {p.species && <span className="truncate">{p.species}</span>}
+                        {speciesLine && <span className="truncate">{speciesLine}</span>}
                         {scanMode && !p.species_id && (
                           <span className="text-amber-600">· {t.game.notIdentifiable}</span>
                         )}

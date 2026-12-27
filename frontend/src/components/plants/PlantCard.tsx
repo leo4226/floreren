@@ -6,7 +6,7 @@ import { useT } from '../../context/LanguageContext'
 import { useFloreren } from '../../store/useFloreren'
 import type { Plant, PlantIcon } from '../../types'
 import { resolveIconUrl } from '../../utils/icons'
-import { plantDisplayName } from '../../utils/plantDisplayName'
+import { plantDisplayName, plantSpeciesLine } from '../../utils/plantDisplayName'
 import { stripLabelEmoji } from './stripLabelEmoji'
 
 const TYPE_BG: Record<string, string> = {
@@ -91,6 +91,7 @@ function PlantCard({ plant, icon, isSelecting, selected, onToggle }: PlantCardPr
   const inputRef = useRef<HTMLInputElement>(null)
 
   const displayName = plantDisplayName(plant, t.locale)
+  const speciesLine = plantSpeciesLine(plant, t.locale)
   const typeLabel = icon?.cat || plant.plant_type || null
   const typeDisplay = typeLabel ? stripLabelEmoji(CATEGORY_LABELS[typeLabel] || typeLabel) : null
   const formLabel = icon?.form || null
@@ -228,13 +229,13 @@ function PlantCard({ plant, icon, isSelecting, selected, onToggle }: PlantCardPr
         </div>
         <div style={{ padding: '10px 12px 12px' }}>
           {nameRow}
-          {plant.species && (
+          {speciesLine && (
             <p style={{
               margin: '1px 0 0', fontFamily: 'var(--font-heading)', fontStyle: 'italic',
               fontSize: 11, color: 'var(--color-text-soft)',
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
-              {plant.species}
+              {speciesLine}
             </p>
           )}
         </div>
@@ -276,13 +277,13 @@ function PlantCard({ plant, icon, isSelecting, selected, onToggle }: PlantCardPr
       </div>
       <div style={{ padding: '10px 12px 12px' }}>
         {nameRow}
-        {plant.species && (
+        {speciesLine && (
           <p style={{
             margin: '1px 0 0', fontFamily: 'var(--font-heading)', fontStyle: 'italic',
             fontSize: 11, color: 'var(--color-text-soft)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {plant.species}
+            {speciesLine}
           </p>
         )}
         {familyName && (

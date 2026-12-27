@@ -472,9 +472,12 @@ async def _completion_history(
         """
         SELECT cl.id AS care_log_id, cl.plant_id, cl.care_type, cl.done_at,
                p.name AS plant_name, p.icon_key AS plant_icon_variant,
-               p.map_id, m.name AS map_name
+               p.map_id, m.name AS map_name,
+               sp.common_name_nl AS species_common_name_nl,
+               sp.common_name_en AS species_common_name_en
         FROM care_log cl
         JOIN plants p ON p.id = cl.plant_id
+        LEFT JOIN plant_species sp ON sp.id = p.species_id
         LEFT JOIN maps m ON m.id = p.map_id
         LEFT JOIN garden_care_operation_members member
           ON member.care_log_id = cl.id
@@ -521,6 +524,8 @@ async def _completion_history(
             status="completed",
             plant_id=row["plant_id"],
             plant_name=row["plant_name"],
+            species_common_name_nl=row["species_common_name_nl"],
+            species_common_name_en=row["species_common_name_en"],
             plant_icon_variant=row["plant_icon_variant"],
             schedule_id=None,
             map_id=row["map_id"],
