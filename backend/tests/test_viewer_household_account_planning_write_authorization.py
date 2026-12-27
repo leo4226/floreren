@@ -366,7 +366,11 @@ async def test_viewer_can_change_their_own_notifications_language_and_password(
     language = await client.patch("/api/users/1/language", json={"language": "en"}, headers=_header())
     password = await client.post(
         "/api/auth/change-password",
-        json={"current_password": "current-password", "new_password": "viewer-password"},
+        # Naming this device's subscription is what keeps it (others are signed out).
+        json={
+            "current_password": "current-password", "new_password": "viewer-password",
+            "push_endpoint": "https://fcm.googleapis.com/fcm/send/viewer",
+        },
         headers=_header(),
     )
 

@@ -5,6 +5,7 @@ import string
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 
 from database import db_dep
 from services.calendar_feed_cache import forget_account_feeds
@@ -147,7 +148,7 @@ async def join_household(
     # a conditional UPDATE so two people racing with one code cannot both
     # join, and any failure rolls the whole join back (asyncpg autocommits,
     # so db.commit() alone groups nothing).
-    pw_hash = hash_password(body.password)
+    pw_hash = await run_in_threadpool(hash_password, body.password)
     try:
         async with database_transaction(db):
             claimed = await db.execute(

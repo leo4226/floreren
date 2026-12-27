@@ -3,7 +3,7 @@ import { useFloreren } from '../../store/useFloreren'
 import { useT } from '../../context/LanguageContext'
 import { auth, household, icons, type AccountMe } from '../../api/client'
 import { clearToken } from '../../api/auth'
-import { releasePush } from '../../utils/push'
+import { pushEndpointHere, releasePush } from '../../utils/push'
 import type { PlantIcon } from '../../types'
 import Glyph from '../../components/ui/Glyph'
 import Avatar from '../../components/ui/Avatar'
@@ -135,7 +135,11 @@ export default function YouPanel({ me, theme, onThemeChange, onProfileSaved }: P
     }
     setChanging(true)
     try {
-      await auth.changePassword({ current_password: currentPassword, new_password: newPassword })
+      await auth.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        push_endpoint: await pushEndpointHere(),
+      })
       setChanged(true)
       setCurrentPassword('')
       setNewPassword('')

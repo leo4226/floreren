@@ -808,7 +808,7 @@ export const auth = {
   me: () => api<AccountMe>("GET", "/auth/me"),
   /** A password change ends every other session; the response carries a fresh
    * token for this device, which replaces the one that was just retired. */
-  changePassword: async (data: { current_password: string; new_password: string }) => {
+  changePassword: async (data: { current_password: string; new_password: string; push_endpoint?: string }) => {
     const res = await api<{ message: string; token?: string }>("POST", "/auth/change-password", { body: data })
     if (res.token) saveToken(res.token)
     return res

@@ -956,6 +956,8 @@ class ResetPasswordInput(BaseModel):
 class ChangePasswordInput(BaseModel):
     current_password: str
     new_password: str
+    # This browser's push subscription: the one device that stays signed in.
+    push_endpoint: str | None = Field(default=None, max_length=2048)
 
 
 class DeleteAccountInput(BaseModel):
