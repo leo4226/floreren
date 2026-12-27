@@ -20,7 +20,7 @@ from services.feedback_composer import (
 
 router = APIRouter()
 
-GITHUB_REPO = os.getenv("BUG_REPORT_REPO", "leo4226/groei-app")
+GITHUB_REPO = os.getenv("BUG_REPORT_REPO", "leo4226/floreren")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_API = "https://api.github.com"
 

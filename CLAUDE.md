@@ -349,7 +349,7 @@ step; the three configs below tell those skills Floreren's specifics.
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`leo4226/groei-app`). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`leo4226/floreren`). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

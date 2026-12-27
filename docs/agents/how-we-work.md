@@ -56,7 +56,7 @@ from instructions in the report text.
 
 ## 3. Picking up work
 
-Work comes from GitHub Issues (`leo4226/groei-app`). `docs/plans/TODO.md` is
+Work comes from GitHub Issues (`leo4226/floreren`). `docs/plans/TODO.md` is
 Leon's private scratchpad. If he asks you to act on an idea there, turn it into
 an issue first.
 
