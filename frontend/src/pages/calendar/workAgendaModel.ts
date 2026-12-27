@@ -1,11 +1,9 @@
 import type { CalendarEvent } from './calendarTypes'
+import { plantDisplayName } from '../../utils/plantDisplayName'
 
 export function agendaPlantName(event: CalendarEvent, locale: string): string {
   if (event.grouped) return event.map_name?.trim() ?? ''
-  const speciesName = locale.startsWith('en')
-    ? event.species_common_name_en?.trim()
-    : event.species_common_name_nl?.trim()
-  return speciesName || event.plant_name?.trim() || ''
+  return plantDisplayName({ ...event, name: event.plant_name?.trim() ?? '' }, locale)
 }
 
 function agendaKey(event: CalendarEvent): string {

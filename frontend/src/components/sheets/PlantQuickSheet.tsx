@@ -7,7 +7,7 @@ import { useFloreren } from '../../store/useFloreren'
 import { plants as plantsApi } from '../../api/client'
 import { useT } from '../../context/LanguageContext'
 import { resolveIconUrl } from '../../utils/icons'
-import { plantDisplayName } from '../../utils/plantDisplayName'
+import { plantDisplayName, plantSpeciesLine } from '../../utils/plantDisplayName'
 import { PLANT_PASSPORT_ANCHORS } from '../../utils/plantPassportLinks'
 import { compressImage } from '../../utils/compressImage'
 import CareIcon, { type CareIconType } from '../ui/CareIcon'
@@ -175,6 +175,7 @@ export default function PlantQuickSheet({
   // ── Icon resolution: icon_key → photo → emoji ──
   const iconUrl = plant.icon_key ? resolveIconUrl(plant.icon_key) : null
   const displayName = plantDisplayName(plant, t.locale)
+  const speciesLine = plantSpeciesLine(plant, t.locale)
 
   // Days-until-due per scheduled care type (negative = overdue, 0 = today).
   const dueByType = dueDaysByType(detail?.care_schedules ?? [])
@@ -400,7 +401,7 @@ export default function PlantQuickSheet({
               {/* Name + species + more info */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 id={headingId} style={clampedPlantNameStyle()}>{displayName}</h3>
-                {plant.species && <p style={clampedPlantSpeciesStyle()}>{plant.species}</p>}
+                {speciesLine && <p style={clampedPlantSpeciesStyle()}>{speciesLine}</p>}
                 {plant.quantity > 1 && (
                   <p style={{ margin: '3px 0 0', display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-primary)' }}>
                     <Glyph name="sprout" size={12} aria-hidden="true" />{t.plantQuickSheet.quantityCount(plant.quantity)}

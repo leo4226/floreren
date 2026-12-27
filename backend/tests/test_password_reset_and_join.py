@@ -82,6 +82,28 @@ async def test_reset_spends_its_link_and_every_older_one(client, reset_db):
 
 
 @pytest.mark.asyncio
+async def test_a_reset_stops_reminders_on_every_device(client, reset_db):
+    db, sent = reset_db
+    account = (await db.execute_fetchall(
+        "SELECT id FROM accounts WHERE email = 'leon@example.com'"
+    ))[0]["id"]
+    await db.execute(
+        "INSERT INTO push_subscriptions (account_id, endpoint, p256dh, auth) VALUES (?, ?, 'k', 'a')",
+        (account, "https://fcm.googleapis.com/fcm/send/lost-phone"),
+    )
+    await db.commit()
+    await client.post("/api/auth/forgot-password", json={"email": "leon@example.com"})
+
+    used = await client.post(
+        "/api/auth/reset-password",
+        json={"token": _token_from(sent[0]), "new_password": "new-password-1"},
+    )
+
+    assert used.status_code == 200, used.text
+    assert await db.execute_fetchall("SELECT id FROM push_subscriptions") == []
+
+
+@pytest.mark.asyncio
 async def test_short_password_does_not_spend_the_link(client, reset_db):
     _, sent = reset_db
     await client.post("/api/auth/forgot-password", json={"email": "leon@example.com"})

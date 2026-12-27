@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { atlas } from '../api/client'
 import { useT } from '../context/LanguageContext'
-import { plantDisplayName } from '../utils/plantDisplayName'
+import { plantSpeciesName } from '../utils/plantDisplayName'
 import MapView from '../components/map/MapView'
 import Glyph from '../components/ui/Glyph'
 import { MONTH_LETTERS, flowerBarHeights } from './atlasModel'
@@ -167,7 +167,7 @@ export default function AtlasGardenPage() {
           ) : (
             <ul className="divide-y divide-border-soft border border-border rounded-xl bg-paper overflow-hidden">
               {garden.plants.map((p) => {
-                const common = plantDisplayName({ ...p, species: p.latin_name }, t.locale)
+                const common = plantSpeciesName({ ...p, species: p.latin_name }, t.locale)
                 return <li key={p.id} className="px-4 py-2.5 flex items-baseline justify-between gap-3">
                   <span className={`text-sm text-text ${p.latin_name ? 'italic' : ''}`}>
                     {p.latin_name || common}

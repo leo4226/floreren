@@ -62,30 +62,51 @@ function normaliseDutchName(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
-function englishFallbackForDutchName(plant: PlantNameSource): string | null {
-  const candidates = [
-    plant.species_common_name_nl,
-    plant.species,
-    plant.name,
-  ]
+function knownEnglishName(...candidates: (string | null | undefined)[]): string | null {
   for (const candidate of candidates) {
     const text = textOrNull(candidate)
-    if (!text) continue
-    const key = normaliseDutchName(text)
-    if (DUTCH_TO_ENGLISH_COMMON_NAMES[key]) return DUTCH_TO_ENGLISH_COMMON_NAMES[key]
+    const english = text && DUTCH_TO_ENGLISH_COMMON_NAMES[normaliseDutchName(text)]
+    if (english) return english
   }
   return null
 }
 
-export function plantDisplayName(plant: PlantNameSource, locale: string): string {
-  const isEN = locale.startsWith('en')
-  const localizedSpeciesName = isEN
-    ? textOrNull(plant.species_common_name_en)
-    : textOrNull(plant.species_common_name_nl)
+function speciesCommonName(plant: PlantNameSource, locale: string): string | null {
+  return textOrNull(locale.startsWith('en') ? plant.species_common_name_en : plant.species_common_name_nl)
+}
 
-  return localizedSpeciesName
-    ?? (isEN ? englishFallbackForDutchName(plant) : null)
+/** The species by its everyday name, whatever the owner calls the plant. For
+ *  places where other people look: a nickname means nothing to them. */
+export function plantSpeciesName(plant: PlantNameSource, locale: string): string {
+  return speciesCommonName(plant, locale)
+    ?? (locale.startsWith('en') ? knownEnglishName(plant.species_common_name_nl, plant.species, plant.name) : null)
     ?? plant.name
+}
+
+/** The plant's own name, as its owner typed it. A name that is just the
+ *  species' name (what the app fills in) follows the language instead. */
+export function plantDisplayName(plant: PlantNameSource, locale: string): string {
+  const own = normaliseDutchName(plant.name)
+  const isSpeciesName = [plant.species, plant.species_common_name_nl, plant.species_common_name_en]
+    .some((name) => textOrNull(name) !== null && normaliseDutchName(name!) === own)
+  if (isSpeciesName || !own) return plantSpeciesName(plant, locale)
+  return (locale.startsWith('en') ? knownEnglishName(plant.name) : null) ?? plant.name
+}
+
+/** The line under the name: the species, everyday name first, without
+ *  repeating what the name already says. */
+export function plantSpeciesLine(plant: PlantNameSource, locale: string): string | null {
+  const shown = new Set([normaliseDutchName(plantDisplayName(plant, locale))])
+  const parts: string[] = []
+  for (const part of [speciesCommonName(plant, locale), textOrNull(plant.species)]) {
+    if (!part || shown.has(normaliseDutchName(part))) continue
+    // `species` can hold the Dutch common name; that is no news in English.
+    if (part === plant.species?.trim() && speciesCommonName(plant, locale)
+      && normaliseDutchName(part) === normaliseDutchName(plant.species_common_name_nl ?? '')) continue
+    shown.add(normaliseDutchName(part))
+    parts.push(part)
+  }
+  return parts.length ? parts.join(' · ') : null
 }
 
 export function plantSearchText(plant: PlantNameSource, locale: string): string {
