@@ -1,6 +1,6 @@
 # Project root fly.toml — build context includes whole repo so icons are available
 app = "floreren-api"
-primary_region = "ams"
+primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"

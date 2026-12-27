@@ -189,7 +189,7 @@ The app is fully bilingual Dutch/English; `accounts.language` ('nl'|'en') drives
 
 ### Backend — Fly.io
 
-App: `floreren-api`, region `ams`, `shared-cpu-1x` / 256 MB. Neon Postgres (connection string in Fly secrets). Release command runs `alembic upgrade head` on every deploy.
+App: `floreren-api`, region `fra` (moved from `ams` on 2026-12-27: Fly closes Amsterdam in 2027; Neon is in Frankfurt too), `shared-cpu-1x` / 256 MB. Neon Postgres (connection string in Fly secrets). Release command runs `alembic upgrade head` on every deploy.
 
 ```bash
 # Set a secret (auto-restarts machines)
