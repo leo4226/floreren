@@ -2260,7 +2260,10 @@ export const nl: Translations = {
   },
 
   log: {
-    title: '§ Logboek',
+    eyebrow: 'Verzorging',
+    title: 'Jouw',
+    accent: 'logboek',
+    lede: 'Alles wat je voor je planten deed, en wat je onderweg tegenkwam.',
     empty: 'Nog geen verzorging of veldwaarnemingen gelogd.',
     loadMore: 'Meer laden',
     fieldObservation: 'Veldwaarneming',

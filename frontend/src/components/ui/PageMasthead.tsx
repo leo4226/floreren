@@ -42,11 +42,11 @@ export default function PageMasthead({ eyebrow, title, accent, lede, stats, acti
         {/* Browser-chrome spacer so the sticky header clears the URL bar */}
         <div style={{ height: 'max(env(safe-area-inset-top, 0px), 48px)' }} />
         <div className="sticky top-0 z-20 bg-bg pt-3">
-          <div className="flex items-center justify-between gap-3 px-4 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2">
             <h1 className="m-0 font-heading text-[22px] font-medium tracking-[-0.01em] text-text">
               {heading}
             </h1>
-            {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
+            {actions && <div className="flex max-w-full items-center gap-1.5">{actions}</div>}
           </div>
         </div>
       </div>

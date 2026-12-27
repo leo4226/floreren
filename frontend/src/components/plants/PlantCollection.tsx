@@ -46,7 +46,7 @@ export function ResultsBar({ isMobile, searching, shown, sectionLabel, activeFil
             background: hasActiveFilters ? 'var(--color-primary)' : 'transparent',
             color: hasActiveFilters ? 'var(--color-surface)' : 'var(--color-text-soft)',
             fontFamily: 'var(--font-heading)', fontSize: 13, fontWeight: 500,
-            cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.15s ease',
+            cursor: 'pointer', whiteSpace: 'nowrap', transition: 'background-color 0.15s, border-color 0.15s, color 0.15s',
           }}
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"

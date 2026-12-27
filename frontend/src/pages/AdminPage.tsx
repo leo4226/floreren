@@ -188,7 +188,7 @@ function NavItem({ item, active, onClick }: { item: typeof NAV[0]; active: boole
       background: active ? 'var(--color-bg-warm)' : 'transparent',
       color: active ? 'var(--color-primary)' : 'var(--color-text-soft)',
       fontWeight: active ? 600 : 400,
-      transition: 'all .12s',
+      transition: 'background-color .12s, border-color .12s, color .12s',
     }}>
       <span style={{ width: 16, display: 'inline-flex', justifyContent: 'center' }}><Glyph name={item.icon} size={15} /></span>
       {item.label}
@@ -336,7 +336,7 @@ function FilterBar({ options, active, onChange }: { options: { id: string; label
           border: '1px solid var(--color-border)',
           background: active === o.id ? 'var(--color-primary)' : 'var(--color-surface)',
           color: active === o.id ? '#fff' : 'var(--color-text-muted)',
-          transition: 'all .12s',
+          transition: 'background-color .12s, border-color .12s, color .12s',
         }}>{o.label}</button>
       ))}
     </div>
@@ -400,7 +400,7 @@ function SparkBarChart({ data, color = 'var(--color-primary)', height = 40 }: { 
             flex: 1, height: Math.max(pct, 2) + '%',
             background: color, borderRadius: '2px 2px 0 0',
             opacity: d.count === 0 ? 0.25 : 0.8,
-            transition: 'all .15s', cursor: 'default',
+            cursor: 'default',
             minWidth: 3,
           }} />
         )
@@ -1490,8 +1490,11 @@ function JobProgressBar({ done, total, status, startedAt, queuePosition = 0 }: {
       <div style={{ height: 4, borderRadius: 2, background: 'var(--color-border)', overflow: 'hidden' }}>
         <div style={{
           height: '100%', borderRadius: 2, background: 'var(--color-primary)',
-          width: indeterminate ? '40%' : `${pct}%`,
-          transition: 'width .4s ease',
+          // Scaled, not resized: a transform doesn't make the page lay out again.
+          width: indeterminate ? '40%' : '100%',
+          transform: indeterminate ? undefined : `scaleX(${pct / 100})`,
+          transformOrigin: 'left',
+          transition: 'transform .4s ease',
           animation: indeterminate ? 'adminJobIndeterminate 1.4s ease-in-out infinite' : 'none',
         }} />
       </div>

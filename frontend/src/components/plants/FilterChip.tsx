@@ -25,7 +25,7 @@ export default function FilterChip({
       background: active ? activeBg : 'transparent',
       color: active ? 'var(--color-surface)' : 'var(--color-text-soft)',
       cursor: disabled ? 'not-allowed' : 'pointer',
-      transition: 'all 0.15s ease',
+      transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s',
       opacity: disabled && !active ? 0.35 : 1,
       whiteSpace: 'nowrap', flexShrink: 0,
     }}>

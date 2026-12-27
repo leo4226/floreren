@@ -163,13 +163,18 @@ input:focus, select:focus, textarea:focus {
   border-radius: 14px;
   border: 1px solid var(--color-border);
   box-shadow: 0 1px 2px rgba(31, 42, 30, 0.04);
-  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-property: transform, border-color, box-shadow, background-color;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.card:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-primary-highlight);
-  box-shadow: 0 2px 6px rgba(31, 42, 30, 0.08), 0 16px 40px rgba(31, 42, 30, 0.10);
+/* Only where a pointer can hover: on a phone the lifted state sticks after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-primary-highlight);
+    box-shadow: 0 2px 6px rgba(31, 42, 30, 0.08), 0 16px 40px rgba(31, 42, 30, 0.10);
+  }
 }
 
 /* Card hover glow overlay */
@@ -189,15 +194,8 @@ input:focus, select:focus, textarea:focus {
   z-index: 1;
 }
 
-.card-glow:hover::before {
-  opacity: 1;
-}
-
-/* Wave animation for greeting emoji */
-@keyframes wave {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(10deg); }
-  75% { transform: rotate(-10deg); }
+@media (hover: hover) and (pointer: fine) {
+  .card-glow:hover::before { opacity: 1; }
 }
 
 /* Skeleton loading animation */
@@ -211,6 +209,9 @@ input:focus, select:focus, textarea:focus {
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite ease-in-out;
   border-radius: 0.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }
 
 /* Branded app-boot loader: a leaf that gently breathes while maps load */
@@ -254,14 +255,18 @@ input:focus, select:focus, textarea:focus {
 .animate-slide-up {
   animation: slide-up 0.25s ease-out;
 }
-
-/* Card icon hover animation */
-.card:hover .card-icon {
-  transform: scale(1.08) rotate(-2deg);
+@keyframes sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up { animation: sheet-fade 0.15s ease-out; }
 }
 
-.card:hover .card-index {
-  opacity: 0.7;
+/* Card icon hover animation */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .card-icon { transform: scale(1.08) rotate(-2deg); }
+  .card:hover .card-index { opacity: 0.7; }
 }
 
 /* Landscape-mobile fullscreen for map pages.

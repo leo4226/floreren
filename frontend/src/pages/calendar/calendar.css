@@ -118,7 +118,7 @@
   color: var(--color-text-soft);
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer;
-  transition: all .15s;
+  transition: color .15s, border-color .15s;
 }
 .cal-page .ms-btn:hover { color: var(--color-primary); border-color: var(--color-primary); }
 .cal-page .ms-month {
@@ -214,7 +214,7 @@
   background: var(--color-paper);
   color: var(--color-text-soft);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
 .cal-page .env-pill:hover:not(.on) { border-color: var(--color-primary); color: var(--color-primary); }
 .cal-page .env-pill.on {
@@ -1736,6 +1736,21 @@
   .cal-page--month .view-toggle button { min-height: 38px; padding-top: 6px; padding-bottom: 6px; }
   .cal-page--month .ms-month { font-size: 22px; }
   .cal-page--month .week-header .wh-cell { padding-top: 8px; padding-bottom: 8px; }
+}
+
+@media (min-width: 1201px) and (max-height: 1100px) {
+  /* 95 to 140px per day: whole lines of text that fit, instead of every
+     line squeezed to half its height. */
+  .cal-page--month .day { padding: 7px 8px 4px; gap: 3px; }
+  .cal-page--month .day-num { font-size: 18px; }
+  /* The outline marks today; the word would sit under the session count. */
+  .cal-page--month .day.today .day-num::after { display: none; }
+  .cal-page--month .day-load { position: absolute; top: 7px; right: 7px; }
+  .cal-page--month .day:has(.day-load) .day-meta { display: none; }
+  .cal-page--month .ev-list { gap: 2px; overflow: hidden; }
+  .cal-page--month .ev { flex: none; padding-top: 1px; padding-bottom: 1px; font-size: 11px; }
+  .cal-page--month .ev .ev-icon { display: none; }
+  .cal-page--month .ev-more { flex: none; padding-top: 0; }
 }
 
 @media (max-width: 1200px) {
