@@ -65,16 +65,10 @@ function NavArrow({ dir, plant, t, onClick }: {
   )
 }
 
-const ALERT_BORDER: Record<string, string> = {
-  urgent:  'border-l-fiery-red',
-  warning: 'border-l-pumpkin-swirl',
-  info:    'border-l-aqua-glow',
-}
-
 const ALERT_BG: Record<string, string> = {
-  urgent:  'bg-fiery-red/8',
-  warning: 'bg-pumpkin-swirl/8',
-  info:    'bg-aqua-glow/8',
+  urgent:  'bg-fiery-red/12',
+  warning: 'bg-pumpkin-swirl/12',
+  info:    'bg-aqua-glow/12',
 }
 
 function PlantCareSignals({ plantId, phenology, waterSchedule }: {
@@ -130,7 +124,7 @@ function PlantCareSignals({ plantId, phenology, waterSchedule }: {
         {warnings.map((w, i) => (
           <div
             key={i}
-            className={`flex items-start gap-3 px-3.5 py-3 border-l-4 ${ALERT_BORDER[w.severity] ?? 'border-l-aqua-glow'} ${ALERT_BG[w.severity] ?? 'bg-aqua-glow/8'} ${i > 0 ? 'border-t border-t-border/50' : ''}`}
+            className={`flex items-start gap-3 px-3.5 py-3 ${ALERT_BG[w.severity] ?? 'bg-aqua-glow/12'} ${i > 0 ? 'border-t border-t-border/50' : ''}`}
           >
             <CareIcon type={w.care_type as CareIconType} size={18} />
             <div className="flex-1 min-w-0">

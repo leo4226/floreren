@@ -156,7 +156,7 @@ export default function AdminPage() {
           <a href="/jaarquiz#beheer" style={{
             display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', width: '100%',
             fontFamily: 'var(--font-body)', fontSize: 13, textDecoration: 'none',
-            borderLeft: '3px solid transparent', color: 'var(--color-text-soft)',
+            color: 'var(--color-text-soft)',
           }}>
             <span style={{ width: 16, display: 'inline-flex', justifyContent: 'center' }}><Glyph name="trophy" size={15} /></span>
             Jaarquiz
@@ -184,11 +184,10 @@ function NavItem({ item, active, onClick }: { item: typeof NAV[0]; active: boole
     <button onClick={onClick} style={{
       display: 'flex', alignItems: 'center', gap: 10, padding: '9px 16px', width: '100%', textAlign: 'left',
       fontFamily: 'var(--font-body)', fontSize: 13, cursor: 'pointer', border: 'none',
-      borderLeft: active ? '3px solid var(--color-primary)' : '3px solid transparent',
       background: active ? 'var(--color-bg-warm)' : 'transparent',
       color: active ? 'var(--color-primary)' : 'var(--color-text-soft)',
       fontWeight: active ? 600 : 400,
-      transition: 'background-color .12s, border-color .12s, color .12s',
+      transition: 'background-color .12s, color .12s',
     }}>
       <span style={{ width: 16, display: 'inline-flex', justifyContent: 'center' }}><Glyph name={item.icon} size={15} /></span>
       {item.label}
@@ -336,7 +335,7 @@ function FilterBar({ options, active, onChange }: { options: { id: string; label
           border: '1px solid var(--color-border)',
           background: active === o.id ? 'var(--color-primary)' : 'var(--color-surface)',
           color: active === o.id ? '#fff' : 'var(--color-text-muted)',
-          transition: 'background-color .12s, border-color .12s, color .12s',
+          transition: 'background-color .12s, color .12s',
         }}>{o.label}</button>
       ))}
     </div>

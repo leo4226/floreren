@@ -128,8 +128,8 @@ export default function MobileAgendaList({
               return (
                 <div key={e.id} style={{
                   display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 12px', background: 'var(--color-paper)',
-                  borderLeft: `3px solid ${def?.color ?? 'var(--color-primary)'}`,
+                  padding: '10px 12px',
+                  background: `color-mix(in srgb, ${def?.color ?? 'var(--color-primary)'} 12%, var(--color-paper))`,
                   borderRadius: 4, marginBottom: 6,
                   opacity: busy ? 0.5 : completed ? 0.72 : 1,
                   transition: 'opacity 0.15s',
