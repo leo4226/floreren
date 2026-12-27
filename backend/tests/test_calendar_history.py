@@ -6,6 +6,11 @@ import pytest_asyncio
 
 
 HISTORY_SCHEMA = """
+CREATE TABLE IF NOT EXISTS plant_species (
+    id INTEGER PRIMARY KEY,
+    common_name_nl TEXT,
+    common_name_en TEXT
+);
 CREATE TABLE care_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     plant_id INTEGER NOT NULL,
@@ -53,6 +58,8 @@ async def test_calendar_history_returns_successful_logs_on_actual_completion_dat
         INSERT INTO maps (id, name, map_type, household_id) VALUES
           (51, 'Garden', 'outdoor', 1),
           (52, 'House', 'indoor', 1);
+        INSERT INTO plant_species (id, common_name_nl, common_name_en)
+          VALUES (71, 'Gatenplant', 'Swiss cheese plant');
         INSERT INTO plants (id, name, household_id, map_id, is_active) VALUES
           (501, 'Archived rose', 1, 51, 0),
           (502, 'Monstera', 1, 52, 1),
@@ -63,6 +70,7 @@ async def test_calendar_history_returns_successful_logs_on_actual_completion_dat
           (602, 502, 'prune', '2026-07-10 19:15:00', FALSE),
           (603, 503, 'water', '2026-07-10 20:00:00', TRUE),
           (604, 504, 'water', '2026-07-10 22:30:00', FALSE);
+        UPDATE plants SET species_id = 71 WHERE id = 502;
     """)
     await history_db.commit()
 
@@ -84,6 +92,10 @@ async def test_calendar_history_returns_successful_logs_on_actual_completion_dat
     ]
     assert completed[0]['plant_name'] == 'Archived rose'
     assert completed[0]['map_name'] == 'Garden'
+    # A finished job carries the species names too, or it can't be translated.
+    assert completed[0]['species_common_name_en'] is None
+    assert completed[1]['species_common_name_nl'] == 'Gatenplant'
+    assert completed[1]['species_common_name_en'] == 'Swiss cheese plant'
 
     indoor = await client.get(
         '/api/calendar/events',
