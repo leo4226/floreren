@@ -1,11 +1,11 @@
-"""One-shot seed: reads weed catalog data and inserts into weed_species.
+"""The field guide: the wild plants people can log where they spot them.
 
-Run once: python seed_weed_catalog.py
-Safe to re-run: ON CONFLICT (slug) DO NOTHING prevents duplicates."""
-
-import asyncio
-import json
-from database import init_pool, close_pool, get_db
+Loaded into `weed_species` by migration 0088. The table has Dutch text only;
+the English half lives here, by slug (`WEEDS_EN`), and the routers add it.
+`edible` stays off for look-alikes of poisonous plants and for plants that harm
+with regular use, and the app shows no edibility at all: a photo match is no
+basis for eating something.
+"""
 
 WEEDS = [
     # ── GAZON (lawn weeds) ──────────────────────────────────────────────────
@@ -402,7 +402,7 @@ WEEDS = [
         },
         "edible": False,
         "edible_note": None,
-        "interesting": "Oorspronkelijk uit de Kaukasus; in Nederland pas sinds de 19e eeuw. Verspreidt zich via grasmaaiers",
+        "interesting": "Oorspronkelijk uit de Kaukasus; naar Nederland gehaald als tuinplant. Verspreidt zich via grasmaaiers",
         "native_to_nl": False,
     },
     {
@@ -512,7 +512,7 @@ WEEDS = [
         },
         "edible": True,
         "edible_note": "Jonge toppen koken voor soep, thee of stamppot; koken neutraliseert brandharen",
-        "interesting": "Waardplant voor zeker 50 vlindersoorten; brandnetelgier is een uitstekende biologische meststof",
+        "interesting": "Waardplant voor onder meer atalanta en dagpauwoog; brandnetelgier is een uitstekende biologische meststof",
         "native_to_nl": True,
     },
     {
@@ -584,7 +584,7 @@ WEEDS = [
         },
         "edible": True,
         "edible_note": "Jonge toppen in soep of thee; zaden kunnen geroosterd worden als koffievervanger",
-        "interesting": "De haakjes op de vruchtjes waren de inspiratie voor klittenband (Velcro)",
+        "interesting": "De vruchtjes haken in vacht en kleding en liften zo ver mee",
         "native_to_nl": True,
     },
     {
@@ -654,9 +654,9 @@ WEEDS = [
             "removal_tip": "Wortelstokken kunnen meters ver uitlopen; graaf de hele kolonie uit",
             "prevention": "Bodembedekking en concurrentie van andere planten; kale grond vermijden",
         },
-        "edible": True,
-        "edible_note": "Jonge bloemen en bladeren voor thee (hoestthee); in kleine hoeveelheden gebruiken",
-        "interesting": 'Al sinds de Oudheid gebruikt als hoestmiddel; de Latijnse naam tussilago betekent "hoestverdrijver"',
+        "edible": False,
+        "edible_note": None,
+        "interesting": 'Werd vroeger tegen hoest gebruikt, maar bevat stoffen die schadelijk zijn voor de lever; de Latijnse naam tussilago betekent "hoestverdrijver"',
         "native_to_nl": True,
     },
     {
@@ -800,7 +800,7 @@ WEEDS = [
         },
         "edible": False,
         "edible_note": None,
-        "interesting": "Het melksap wordt in de volksgeneeskunde gebruikt tegen huidkanker; bevat diterpeenesters die huid irriteren",
+        "interesting": "Het witte melksap is giftig en irriteert de huid en vooral de ogen",
         "native_to_nl": True,
     },
     {
@@ -874,7 +874,7 @@ WEEDS = [
         },
         "edible": False,
         "edible_note": None,
-        "interesting": "Een van de hardnekkigste invasieve soorten in tuinen; kan planten volledig overwoekeren en verstikken",
+        "interesting": "Een van de hardnekkigste soorten in tuinen; kan planten volledig overwoekeren en verstikken",
         "native_to_nl": True,
     },
     {
@@ -982,7 +982,7 @@ WEEDS = [
         },
         "edible": True,
         "edible_note": "Jong blad in kleine hoeveelheden in salades of gekookt; bevat oxaalzuur",
-        "interesting": "Het blad bevat looizuur dat helpt tegen brandnetelprikken - groeit vaak in de buurt van brandnetels",
+        "interesting": "Het blad wordt van oudsher op brandnetelprikken gewreven - groeit vaak in de buurt van brandnetels",
         "native_to_nl": True,
     },
     {
@@ -1251,7 +1251,7 @@ WEEDS = [
             "leaf_shape": "Drie- tot viervoudig geveerd, fijn, varenachtig",
             "growth_form": "staand",
             "max_height_cm": 120,
-            "distinguishing": "Holle stengel (waar je op kunt fluiten); witte schermbloemen; bloeit massaal in bermen",
+            "distinguishing": "Holle stengel; witte schermbloemen; bloeit massaal in bermen. Let op: lijkt sterk op de dodelijk giftige gevlekte scheerling (kale stengel met paarse vlekken)",
             "look_alikes": ["zevenblad"],
         },
         "habitat": {
@@ -1270,8 +1270,8 @@ WEEDS = [
             "removal_tip": "Verwijderen voor zaadvorming in juni; zaait zichzelf massaal uit",
             "prevention": "Niet laten uitzaaien; een plant kan honderden nakomelingen produceren",
         },
-        "edible": True,
-        "edible_note": "Jong blad en stengels voor salades of soep; bloemschermen voor decoratie; smaakt naar kervel",
+        "edible": False,
+        "edible_note": None,
         "interesting": "De holle stengels kunnen als fluitje worden gebruikt - vandaar de naam; een van de vroegste schermbloemen in het voorjaar",
         "native_to_nl": True,
     },
@@ -1458,35 +1458,254 @@ WEEDS = [
 ]
 
 
-async def seed():
-    async with get_db() as db:
-        for w in WEEDS:
-            await db.execute("""
-                INSERT INTO weed_species
-                    (slug, common_name_nl, latin_name, family, common_names,
-                     appearance_json, habitat_json, removal_json,
-                     edible, edible_note, interesting, native_to_nl)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (slug) DO NOTHING
-            """, (
-                w["slug"], w["common_name_nl"], w["latin_name"],
-                w["family"], json.dumps(w.get("common_names", [])),
-                json.dumps(w.get("appearance")),
-                json.dumps(w.get("habitat")),
-                json.dumps(w.get("removal")),
-                int(w.get("edible", False)), w.get("edible_note"),
-                w.get("interesting"), int(w.get("native_to_nl", True)),
-            ))
-        await db.commit()
-        print(f"Seeded {len(WEEDS)} weed species.")
+# slug: (name, fun fact, how to recognise it, management tip)
+WEEDS_EN: dict[str, tuple[str, str, str, str]] = {
+    "paardenbloem": (
+        "Dandelion",
+        "One plant can make up to 5,000 seeds, and the fluff drifts for kilometres",
+        "Hollow stem with white milky sap; everything grows from one rosette",
+        "Remove it before the fluff forms, or it seeds itself everywhere",
+    ),
+    "madeliefje": (
+        "Daisy",
+        "Flowers almost all year; the flowers close in the evening and in the rain",
+        "Small white flowers with a yellow centre; rosette flat against the ground",
+        "Easy to remove, but quick to return in a thin lawn",
+    ),
+    "witte-klaver": (
+        "White clover",
+        "Fixes nitrogen from the air in its root nodules; a sign of nitrogen-poor soil",
+        "Creeping stems that root at the nodes; the familiar three-part leaf",
+        "Can be taken out of a border in one go; in a lawn it is useful as a natural nitrogen source",
+    ),
+    "smalle-weegbree": (
+        "Ribwort plantain",
+        "Traditionally the leaf is rubbed on insect bites",
+        "Long narrow leaves with deep veins; brown flower spikes on bare stalks",
+        "Removing it before it flowers stops it seeding",
+    ),
+    "grote-weegbree": (
+        "Greater plantain",
+        "Grows where people walk a lot and stands trampling extremely well",
+        "Broad flat leaves against the ground; green flower spikes with white stamens",
+        "Easy to remove, especially between paving",
+    ),
+    "kruipende-boterbloem": (
+        "Creeping buttercup",
+        "All buttercups are poisonous to livestock, and the sap can irritate skin",
+        "Creeping runners that take root; glossy butter-yellow flowers",
+        "Leave no piece of runner behind: every node makes a new plant",
+    ),
+    "paarse-dovenetel": (
+        "Red dead-nettle",
+        "One of the first spring flowers and an early food source for bumblebee queens",
+        "Purple top leaves and small purple lipped flowers; looks like a nettle but does not sting",
+        "Already flowers in March and feeds early bees: consider leaving some",
+    ),
+    "straatgras": (
+        "Annual meadow grass",
+        "One of the most successful plants in the world; introduced even in Antarctica",
+        "Small tufts of grass that flower all year; boat-shaped leaf tip",
+        "Flowers all year, so it is hard to beat the seeds: keep at it",
+    ),
+    "muurleeuwenbek": (
+        "Ivy-leaved toadflax",
+        "After flowering the stalk bends towards the wall to drop its seed in dark cracks",
+        "Small ivy-like leaves and lilac flowers; grows in wall joints",
+        "Easy to remove, but charming on an old wall: consider leaving it",
+    ),
+    "varkensgras": (
+        "Common knotgrass",
+        "Stands trampling extremely well and grows on the busiest paths",
+        "Flat mat with small blue-green leaves; grows even in paving joints",
+        "Remove it before it seeds; one plant makes up to 5,000 seeds",
+    ),
+    "draadereprijs": (
+        "Slender speedwell",
+        "Comes from the Caucasus and was brought to the Netherlands as a garden plant. Spreads on lawnmowers",
+        "Thin thread-like stems forming a dense mat; pale blue flowers",
+        "Every piece of stem left behind roots again: remove it carefully",
+    ),
+    "vogelmuur": (
+        "Common chickweed",
+        "The seed survives for decades in the soil. Birds love it, hence the name",
+        "One line of hairs along the stem (not all round); small white starry flowers",
+        "One plant makes 15,000 seeds and seeds all year round: keep removing it",
+    ),
+    "zevenblad": (
+        "Ground elder",
+        "Grown as a vegetable in the Middle Ages; its Latin name refers to its use against gout (podagra)",
+        "Leaves in groups of 7 (or 3); white flower umbels; spreads like a carpet",
+        "Every piece of rhizome left behind sprouts again; repeat for several seasons",
+    ),
+    "grote-brandnetel": (
+        "Stinging nettle",
+        "Host plant for butterflies such as the red admiral and the peacock; nettle feed is an excellent organic fertiliser",
+        "Stinging hairs on stems and leaves; grows in large groups",
+        "Remove it before it seeds in July; do NOT put dug-up plants on the compost heap",
+    ),
+    "heermoes": (
+        "Field horsetail",
+        "Its family is 300 million years old; it holds so much silica that it was once used for scouring",
+        "Green stems like tiny Christmas trees; feels rough because of the silica",
+        "The rhizomes can sit 2 metres deep; removing the tops again and again finally exhausts them",
+    ),
+    "kleefkruid": (
+        "Cleavers",
+        "The burrs hook into fur and clothing and travel far that way",
+        "Leaves and stems covered in hooked hairs that cling to everything",
+        "Remove it before it seeds in July; the seeds last for months and spread on animals",
+    ),
+    "herderstasje": (
+        "Shepherd's purse",
+        "The seed pods look like the purses shepherds used to carry",
+        "Heart-shaped triangular seed pods (the \"purses\") above a leaf rosette",
+        "Flowers and seeds all year round: keep removing it",
+    ),
+    "klein-hoefblad": (
+        "Coltsfoot",
+        "Was once used against coughs, but contains substances that harm the liver",
+        "Flowers on bare stalks long before the leaves appear; the leaves look like a horse's hoof",
+        "The rhizomes can run for metres; dig out the whole colony",
+    ),
+    "melganzenvoet": (
+        "Fat hen",
+        "A close relative of quinoa; grown as a vegetable in the Netherlands until the 19th century",
+        "White mealy bloom on the leaves (young ones especially); grows upright to head height",
+        "One plant makes up to 100,000 seeds: remove it as soon as you see it",
+    ),
+    "perzikkruid": (
+        "Redshank",
+        "The dark spot on the leaf is a natural marking",
+        "Dark spot on the leaves; pink flower spikes; red stem nodes",
+        "The seeds last a long time; keep removing it through the season",
+    ),
+    "gekroesde-melkdistel": (
+        "Prickly sow-thistle",
+        "Rabbits and guinea pigs love the leaves",
+        "Prickly, crinkled leaf edges; white milky sap when broken; the leaves clasp the stem",
+        "Remove it before it flowers; the fluffy seeds spread fast",
+    ),
+    "tuinwolfsmelk": (
+        "Petty spurge",
+        "The white sap is poisonous and irritates the skin and especially the eyes",
+        "White milky sap when broken; small green flowers with striking yellow glands",
+        "Seeds quickly but is small and easy to remove; the sap can irritate skin",
+    ),
+    "hondsdraf": (
+        "Ground ivy",
+        "Was used to flavour beer before hops arrived",
+        "Creeps along the ground in dense carpets; blue-purple lipped flowers; aromatic when bruised",
+        "Forms dense mats that smother other low plants: remove it thoroughly",
+    ),
+    "haagwinde": (
+        "Hedge bindweed",
+        "One of the most stubborn plants in a garden; it can overgrow and smother other plants completely",
+        "Large pure white trumpet flowers; twining stems; huge underground rhizomes",
+        "The rhizomes run for metres and 2 cm pieces sprout again; exhausting it takes years",
+    ),
+    "akkerwinde": (
+        "Field bindweed",
+        "Its roots can reach 5 metres deep; one of the hardest weeds to control",
+        "Smaller flowers than hedge bindweed, striped pink, with an almond scent",
+        "Roots up to 5 metres deep; only removing the tops again and again works",
+    ),
+    "akkerdistel": (
+        "Creeping thistle",
+        "Male and female flowers grow on separate plants; the down can travel for kilometres",
+        "Prickly leaf edges; lilac-purple flowers; huge underground runners",
+        "A 1 cm piece of root can become a new plant; one plant makes up to 40,000 seeds",
+    ),
+    "ridderzuring": (
+        "Broad-leaved dock",
+        "The leaf is traditionally rubbed on nettle stings, and it often grows near nettles",
+        "Huge leaves (up to 40 cm); tall red-brown seed plumes; thick fleshy taproot",
+        "Remove it before it seeds; one plant makes 60,000 seeds that last for 50 years",
+    ),
+    "duizenknoop": (
+        "Japanese knotweed",
+        "In the top 100 of the world's most invasive species; pushes through asphalt and foundations",
+        "Bamboo-like hollow stems; zigzag growth; huge clumps",
+        "A 0.7 gram fragment can become a new plant; report large patches to the municipality",
+    ),
+    "speerdistel": (
+        "Spear thistle",
+        "Goldfinches feed on the seeds and use the down for their nests",
+        "Very prickly from top to toe; large purple flowers; biennial (first a rosette, then a flower stem)",
+        "Removing it in its first year (as a rosette) is much easier than in its second",
+    ),
+    "gewone-melkdistel": (
+        "Smooth sow-thistle",
+        "One of the most common field weeds in the world; the seeds last for years",
+        "Soft leaves without prickles and white milky sap; pointed lobes clasp the stem",
+        "Seeds everywhere if you let it flower; one plant makes thousands of fluffy seeds",
+    ),
+    "bijvoet": (
+        "Mugwort",
+        "Used in moxibustion in traditional Chinese medicine; one of the most bitter native herbs",
+        "White felt under the leaves; aromatic when bruised; red-brown stems",
+        "Can form big clumps; remove the whole plant including the rhizomes",
+    ),
+    "duizendblad": (
+        "Yarrow",
+        "Named after Achilles, who used it on wounds according to the myth",
+        "Finely divided feathery leaves; flat white flower heads; aromatic",
+        "Regular mowing drives it out of a lawn; in a border it is a fine native plant",
+    ),
+    "canadese-fijnstraal": (
+        "Canadian fleabane",
+        "Comes from North America; one of the most common pioneer plants in Dutch cities",
+        "Long straight stem with many tiny flowers; fluffy seed heads; grows all over the city",
+        "One plant makes up to 250,000 fluffy seeds: remove it as soon as you see it",
+    ),
+    "look-zonder-look": (
+        "Garlic mustard",
+        "Host plant for the orange-tip, one of the finest spring butterflies; the caterpillars eat the seed pods",
+        "The leaves smell strongly of garlic when bruised; white flowers with 4 petals",
+        "In its first year it is a rosette close to the ground, and easy to remove then",
+    ),
+    "fluitenkruid": (
+        "Cow parsley",
+        "One of the first umbellifers of spring; the hollow stems can be made into a whistle",
+        "Hollow stem; white umbels; flowers in masses along verges. Take care: it looks very much like deadly poisonous hemlock (hairless stem with purple blotches)",
+        "Remove it before it seeds in June; it seeds itself in masses",
+    ),
+    "jacobskruiskruid": (
+        "Common ragwort",
+        "Contains alkaloids that damage the liver of horses and cattle; the cinnabar moth caterpillar is resistant and lives on it",
+        "Bright golden-yellow flowers in flat heads; biennial; deeply cut leaves",
+        "Remove it before it seeds; poisonous to horses and cattle, so keep it out of hay",
+    ),
+    "gewone-raket": (
+        "Hedge mustard",
+        "Street singers once used it to soothe their voices, hence the French name \"herbe aux chantres\"",
+        "Long thin seed pods pressed against the stem; stiff upright growth",
+        "Common in cities; easy to remove as long as it has not seeded",
+    ),
+    "grote-klaproos": (
+        "Common poppy",
+        "A symbol of the First World War; the seeds can sleep in the soil for decades until it is disturbed",
+        "Large bright red flowers; black spot in the centre; hairy stems and buds",
+        "Hardly a weed: many people leave poppies for their beauty",
+    ),
+    "zwarte-nachtschade": (
+        "Black nightshade",
+        "A close relative of tomato and potato; the unripe berries contain solanine, which is poisonous",
+        "Glossy black berries after flowering; white starry flowers with striking yellow anthers",
+        "Remove it before the berries ripen (green to black); they are poisonous, above all to children",
+    ),
+    "scherpe-boterbloem": (
+        "Meadow buttercup",
+        "The botanical name acris means \"sharp\", after the burning taste of the sap",
+        "No runners (unlike creeping buttercup); upright stems with flowers on long stalks",
+        "Grows in masses in damp meadows; easy to remove in a garden",
+    ),
+}
 
-
-if __name__ == "__main__":
-    async def main():
-        await init_pool()
-        try:
-            await seed()
-        finally:
-            await close_pool()
-
-    asyncio.run(main())
+# The identifiers use other accepted names for these.
+LATIN_SYNONYMS: dict[str, list[str]] = {
+    "haagwinde": ["Calystegia sepium"],
+    "duizenknoop": ["Reynoutria japonica"],
+    "canadese-fijnstraal": ["Erigeron canadensis"],
+    "jacobskruiskruid": ["Senecio jacobaea"],
+}

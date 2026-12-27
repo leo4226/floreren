@@ -700,7 +700,9 @@ export type WeedSpeciesListItem = {
   id: number
   slug: string
   common_name_nl: string
+  common_name_en: string | null
   latin_name: string
+  latin_synonyms: string[]
   family: string | null
   flower_color: string | null
   places: string[]
@@ -719,6 +721,7 @@ export type WeedSightingCreate = {
 export type WeedSightingOut = WeedSightingCreate & {
   id: number
   weed_name: string
+  weed_name_en?: string | null
   weed_slug: string
   latin_name: string
   removal_difficulty: string | null
@@ -732,6 +735,8 @@ export type SightingDetailOut = WeedSightingOut & {
   fun_fact_nl: string | null
   fun_fact_en: string | null
   removal_json: Record<string, unknown> | null
+  recognise_en: string | null
+  removal_tip_en: string | null
   common_name_nl: string | null
   common_name_en: string | null
   family: string | null

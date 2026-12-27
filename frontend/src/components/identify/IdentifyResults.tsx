@@ -62,7 +62,7 @@ export function IdentifyResults({
   function matchWeed(scientificName: string): WeedSpeciesListItem | null {
     if (!weedCatalog || !showWeedHints) return null
     const lower = scientificName.toLowerCase()
-    return weedCatalog.find((w) => w.latin_name.toLowerCase() === lower) ?? null
+    return weedCatalog.find((w) => [w.latin_name, ...w.latin_synonyms].some((name) => name.toLowerCase() === lower)) ?? null
   }
 
   // Header: the photo you just took (tap to inspect full screen) beside the
@@ -212,8 +212,7 @@ export function IdentifyResults({
               : c.common_names_en[0] || c.common_names_nl[0] || c.scientific_name
             const isTop = idx === 0
             const weed = matchWeed(c.scientific_name)
-            // The field guide only has Dutch names.
-            const weedName = weed && lang === 'nl' ? weed.common_name_nl : commonName
+            const weedName = (lang === 'nl' ? weed?.common_name_nl : weed?.common_name_en) || commonName
             return (
               <div key={c.scientific_name} className="flex flex-col gap-1.5">
                 <button
@@ -250,7 +249,7 @@ export function IdentifyResults({
                   <div className="mx-3 -mt-0.5 flex items-center justify-between gap-2 rounded-r border-l-2 border-red-300 bg-red-50 px-3 py-2">
                     <div className="min-w-0 text-xs text-text-muted">
                       <span className="font-medium text-text">{weedName}</span>
-                      {weed.places.length > 0 && <span className="truncate"> · {weed.places.join(', ')}</span>}
+                      {weed.places.length > 0 && <span className="truncate"> · {weed.places.map((p) => t.weeds.words[p] ?? p).join(', ')}</span>}
                     </div>
                     <button
                       onClick={(e) => { e.stopPropagation(); onLogSighting(weed.id, weedName) }}

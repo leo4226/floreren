@@ -98,6 +98,7 @@ async def test_list_field_observations_uses_existing_catalog_schema(client, fiel
             "id": 11,
             "weed_id": 1,
             "weed_name": "Paardenbloem",
+            "weed_name_en": "Dandelion",
             "weed_slug": "paardenbloem",
             "latin_name": "Taraxacum officinale",
             "removal_difficulty": "makkelijk",
@@ -124,6 +125,9 @@ async def test_detail_field_observation_returns_photo_and_field_guide_data(clien
         "removal_tip": "Steek de penwortel uit",
     }
     assert body["fun_fact_nl"] == "Paardenbloemen zijn waardevol voor vroege bestuivers."
+    assert body["fun_fact_en"].startswith("One plant can make")
+    assert body["recognise_en"].startswith("Hollow stem")
+    assert body["removal_tip_en"].startswith("Remove it before")
     assert body["ecology_data"] == {
         "appearance": {"flower_color": "geel", "growth_form": "rozet"},
         "habitat": {"places": ["park", "gazon"], "bloom_months": [3, 4, 5], "sun_preference": "zon"},

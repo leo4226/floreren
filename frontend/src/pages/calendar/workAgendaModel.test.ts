@@ -11,6 +11,9 @@ function event(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     status: overrides.status,
     plant_id: overrides.plant_id ?? 1,
     plant_name: overrides.plant_name ?? 'Test plant',
+    species: overrides.species,
+    species_common_name_nl: overrides.species_common_name_nl,
+    species_common_name_en: overrides.species_common_name_en,
     plant_icon_variant: null,
     schedule_id: overrides.schedule_id ?? 1,
     map_id: overrides.map_id ?? 10,
@@ -85,6 +88,18 @@ describe('buildWorkAgenda', () => {
     })
 
     expect(buildWorkAgenda([completed, scheduled], '2026-07-12')).toEqual([scheduled])
+  })
+
+  it('translates a plant that is named by its Latin name', () => {
+    const plant = event({
+      plant_name: 'Monstera deliciosa',
+      species: 'Monstera deliciosa',
+      species_common_name_nl: 'Gatenplant',
+      species_common_name_en: 'Swiss cheese plant',
+    })
+
+    expect(agendaPlantName(plant, 'nl-NL')).toBe('Gatenplant')
+    expect(agendaPlantName(plant, 'en-GB')).toBe('Swiss cheese plant')
   })
 
   it('does not leak Dutch species names into English', () => {

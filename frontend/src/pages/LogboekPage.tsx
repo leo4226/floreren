@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useT } from '../context/LanguageContext'
 import { useFloreren } from '../store/useFloreren'
 import { care, weeds } from '../api/client'
 import type { RecentLogEntry, WeedSightingOut } from '../types'
 import { resolveIconUrl } from '../utils/icons'
 import { combineLogbookTimeline } from '../utils/fieldObservations'
+import { WeedSightingDetailSheet } from '../components/discoveries/WeedSightingDetailSheet'
 import Glyph from '../components/ui/Glyph'
 
 const LOG_TAG: Record<string, { color: string; bg: string; border: string }> = {
@@ -48,7 +49,27 @@ export default function LogboekPage() {
   const refreshTick = useFloreren((s) => s.refreshTick)
   useEffect(() => { fetchLog(0, true) }, [fetchLog, refreshTick])
 
-  const entries = combineLogbookTimeline(careEntries, fieldObservations)
+  // The opened observation lives in the URL, so "back" and a link both work.
+  const navigate = useNavigate()
+  const maps = useFloreren((s) => s.maps)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const openId = Number(searchParams.get('sighting') ?? 0)
+  const opened = fieldObservations.find((o) => o.id === openId)
+  const openedMap = opened && maps.find((m) => m.id === opened.map_id)
+  const closeObservation = () => setSearchParams({}, { replace: true })
+
+  async function deleteObservation(id: number) {
+    try {
+      await weeds.deleteSighting(id)
+    } catch (err) {
+      // Already deleted on another device: it only has to leave this list.
+      if ((err as { status?: number }).status !== 404) throw err
+    }
+    setFieldObservations((prev) => prev.filter((o) => o.id !== id))
+    closeObservation()
+  }
+
+  const entries = combineLogbookTimeline(careEntries, fieldObservations, t.locale)
 
   return (
     <div className="card" style={{ borderRadius: 14, overflow: 'hidden', maxWidth: 720, margin: '24px auto' }}>
@@ -137,6 +158,16 @@ export default function LogboekPage() {
         <div style={{ padding: '32px 18px', textAlign: 'center' }}>
           <span style={{ fontFamily: 'var(--font-heading)', fontStyle: 'italic', color: 'var(--color-text-muted)', fontSize: 13 }}>{t.common.loading}</span>
         </div>
+      )}
+
+      {opened && (
+        <WeedSightingDetailSheet
+          sighting={opened}
+          mapName={openedMap?.name}
+          onClose={closeObservation}
+          onDelete={deleteObservation}
+          onNavigateToMap={() => { if (openedMap) navigate(`/map/${openedMap.slug}`) }}
+        />
       )}
     </div>
   )
