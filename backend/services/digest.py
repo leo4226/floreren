@@ -220,7 +220,7 @@ def _task_row(task: CareTask, s: dict, lang: str, *, late: bool) -> str:
         )
     return (
         f'<tr><td class="fl-row" style="padding:11px 14px;background:{tpl.SURFACE};'
-        f'border:1px solid {tpl.BORDER_SOFT};border-left:3px solid {accent};border-radius:12px;">'
+        f'border:1px solid {tpl.BORDER_SOFT};border-radius:12px;">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
         f'<td width="34" valign="top" style="width:34px;font-size:19px;line-height:1.2;">{icon}</td>'
         '<td valign="top">'

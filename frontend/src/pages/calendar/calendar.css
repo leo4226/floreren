@@ -454,7 +454,6 @@
   font-size: 12px;
   line-height: 1.2;
   color: var(--color-text);
-  border-left: 3px solid var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 7%, transparent);
   overflow: hidden;
   white-space: nowrap;
@@ -490,17 +489,17 @@
   overflow: hidden; text-overflow: ellipsis;
   flex: 1;
 }
-.cal-page .ev.water  { border-left-color: var(--cal-sky); background: color-mix(in srgb, var(--cal-sky) 10%, transparent); }
-.cal-page .ev.bloom  { border-left-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
-.cal-page .ev.prune  { border-left-color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 10%, transparent); }
-.cal-page .ev.feed   { border-left-color: var(--color-due); background: color-mix(in srgb, var(--color-due) 10%, transparent); }
-.cal-page .ev.sow    { border-left-color: var(--cal-accent-hl); background: color-mix(in srgb, var(--cal-accent-hl) 10%, transparent); }
-.cal-page .ev.repot  { border-left-color: var(--cal-terra-dk); background: color-mix(in srgb, var(--cal-terra-dk) 10%, transparent); }
-.cal-page .ev.harvest{ border-left-color: var(--color-primary-dark); background: color-mix(in srgb, var(--color-primary-dark) 10%, transparent); }
-.cal-page .ev.scan   { border-left-color: var(--cal-sky-dk); background: color-mix(in srgb, var(--cal-sky-dk) 8%, transparent); }
-.cal-page .ev.rain   { border-left-color: var(--color-text-muted); background: color-mix(in srgb, var(--color-text-muted) 10%, transparent); color: var(--color-text-soft); font-style: italic; }
-.cal-page .ev.heat-protect { border-left-color: #C97A4A; background: color-mix(in srgb, #C97A4A 10%, transparent); }
-.cal-page .ev.frost-protect { border-left-color: #5B8FA8; background: color-mix(in srgb, #5B8FA8 10%, transparent); }
+.cal-page .ev.water  { background: color-mix(in srgb, var(--cal-sky) 18%, transparent); }
+.cal-page .ev.bloom  { background: color-mix(in srgb, var(--color-primary) 16%, transparent); }
+.cal-page .ev.prune  { background: color-mix(in srgb, var(--color-secondary) 18%, transparent); }
+.cal-page .ev.feed   { background: color-mix(in srgb, var(--color-due) 18%, transparent); }
+.cal-page .ev.sow    { background: color-mix(in srgb, var(--cal-accent-hl) 18%, transparent); }
+.cal-page .ev.repot  { background: color-mix(in srgb, var(--cal-terra-dk) 18%, transparent); }
+.cal-page .ev.harvest{ background: color-mix(in srgb, var(--color-primary-dark) 18%, transparent); }
+.cal-page .ev.scan   { background: color-mix(in srgb, var(--cal-sky-dk) 16%, transparent); }
+.cal-page .ev.rain   { background: color-mix(in srgb, var(--color-text-muted) 18%, transparent); color: var(--color-text-soft); font-style: italic; }
+.cal-page .ev.heat-protect { background: color-mix(in srgb, #C97A4A 18%, transparent); }
+.cal-page .ev.frost-protect { background: color-mix(in srgb, #5B8FA8 18%, transparent); }
 .cal-page .ev-more {
   font-family: var(--font-mono);
   font-size: 9px;
@@ -969,7 +968,6 @@
 .cal-page .calendar-weather-context {
   margin-top: 6px;
   padding: 7px 9px;
-  border-left: 2px solid var(--color-due);
   background: color-mix(in srgb, var(--cal-gold-pale) 65%, transparent);
 }
 .cal-page .calendar-weather-kicker {

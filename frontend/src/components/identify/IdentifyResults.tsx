@@ -246,7 +246,7 @@ export function IdentifyResults({
                   <Glyph name="chevron-right" size={16} className="flex-none text-text-muted" />
                 </button>
                 {weed && (
-                  <div className="mx-3 -mt-0.5 flex items-center justify-between gap-2 rounded-r border-l-2 border-red-300 bg-red-50 px-3 py-2">
+                  <div className="mx-3 -mt-0.5 flex items-center justify-between gap-2 rounded bg-red-50 px-3 py-2">
                     <div className="min-w-0 text-xs text-text-muted">
                       <span className="font-medium text-text">{weedName}</span>
                       {weed.places.length > 0 && <span className="truncate"> · {weed.places.map((p) => t.weeds.words[p] ?? p).join(', ')}</span>}
