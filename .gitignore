@@ -58,3 +58,6 @@ backend/data/*
 !backend/data/growth_form_plants.json
 !backend/data/plant_habits.json
 !backend/data/plant_alternatives.json
+
+# Pictures from the layout check (SHOTS=1)
+frontend/tests/visual/shots/
