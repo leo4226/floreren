@@ -165,7 +165,9 @@ The contract, the stdlib client (`floreren_sync.py`) and the brief for LAveren's
 - **Scopes are fixed at creation.** `read` covers the snapshot and thumbnails. `care` adds `care/done`, which reuses `routers.care.mark_care_done` as the token's account and stops working if that account becomes a viewer. A wider scope means a new token. Never widen an existing one.
 - **Cheap and cached.** No LLM, R2 or PlantNet calls. Weather comes from the shared 1-hour Open-Meteo cache and biodiversity from `garden_biodiversity.compute_for_map`. Both fail soft to `null`. Responses are cached in-process for 15 min per token with ETags, so a polling dashboard doesn't keep Neon awake. `care/done` drops the household's cached entries. Add new fields only if they stay cheap, and bump `schema_version` only for breaking changes.
 
-## Jaarquiz (floreren.app/jaarquiz)
+## Jaarquiz (quiz.floreren.app)
+
+The page is served twice from the same file: at `quiz.floreren.app` by its own Vercel project `jaarquiz` (root directory `frontend/public/jaarquiz`, with its own `vercel.json`, which passes only `/api/jaarquiz` on), and at `floreren.app/jaarquiz` by the app. Keep the second: voters' tokens and hosts' quiz lists live per address in the browser, and `#beheer` needs the admin login of floreren.app. Links made in `#beheer` point to quiz.floreren.app.
 
 A standalone ranking quiz for Leon's group of friends, not part of the plant app. One static page (`frontend/public/jaarquiz/index.html`, Dutch only, no third-party scripts because it shares the origin and so the admin's token) and `routers/jaarquiz.py` (migration 0084). Names, photos and questions are config in the database, never in this public repo; Leon loads them at `/jaarquiz#beheer` with his admin login. Participants use `/jaarquiz#<invite code>`, claim a name once and get a token whose hash is stored. Answers stay private; after the reveal only averages are served. `/jaarquiz#presenteer` (admin) is a slideshow for the quiz night: places revealed 10→1 per question, a synthesized drumroll and canvas confetti for #1, then awards.
 
