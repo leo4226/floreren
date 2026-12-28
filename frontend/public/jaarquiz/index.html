@@ -409,7 +409,12 @@ const CREATE = hash === "nieuw";
 const MANAGE = ADMIN || !!HOST;   // admin or host: manages and presents a quiz
 const LIVE = hash.startsWith("live/");
 const CODE = MANAGE || CREATE ? "" : LIVE ? hash.slice(5) : hash;
-const inviteLink = code => location.origin + "/jaarquiz#" + encodeURIComponent(code);
+/* The quiz lives at quiz.floreren.app; floreren.app/jaarquiz keeps working, because a browser remembers per
+   address who voted. The admin login exists on floreren.app only, so links made there point to the quiz's own address. */
+const QUIZ_HOST = "quiz.floreren.app";
+const OWN_HOST = location.hostname === QUIZ_HOST;
+const BASE = OWN_HOST || (ADMIN && location.hostname === "floreren.app") ? "https://" + QUIZ_HOST + "/" : location.origin + "/jaarquiz";
+const inviteLink = code => BASE + "#" + encodeURIComponent(code);
 const KEY = "jaarquiz:" + CODE;
 const visitorId = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,"0")).join("");
 let hostMusic = false, listenerMusic = false, publicFrame = null;
@@ -907,6 +912,9 @@ function vResults(){
 const adminToken = () => { try{ return localStorage.getItem("floreren-token"); }catch(e){ return null; } };
 const adminHeaders = () => ({ Authorization: "Bearer " + adminToken() });
 function vAdminLogin(){
+  if (OWN_HOST) return el("div", { class: "card" }, el("h2", {}, "Beheer"),
+    el("p", {}, "Beheer werkt alleen op floreren.app, waar je met je admin-account inlogt."),
+    el("a", { href: "https://floreren.app/jaarquiz#" + hash, class: "btn", style: "display:block;text-align:center;text-decoration:none" }, "Beheer openen"));
   return el("div", { class: "card" }, el("h2", {}, "Beheer"),
     el("p", {}, "Log eerst in op floreren.app met je admin-account en open daarna deze pagina opnieuw."),
     el("a", { href: "/", class: "btn", style: "display:block;text-align:center;text-decoration:none" }, "Naar floreren.app"));
@@ -1156,8 +1164,8 @@ function vAdmin(){
 const managePath = p => (HOST ? "/host" : "/admin") + p;
 const manageHeaders = () => HOST ? { "X-Host-Token": HOST } : adminHeaders();
 const HOSTED_KEY = "jaarquiz:hosted";
-const hostLink = token => location.origin + "/jaarquiz#host/" + token;
-const liveLink = code => location.origin + "/jaarquiz#live/" + encodeURIComponent(code);
+const hostLink = token => BASE + "#host/" + token;
+const liveLink = code => BASE + "#live/" + encodeURIComponent(code);
 const hostedList = () => (store(HOSTED_KEY) || []).filter(q => q && q.token);
 function rememberHosted(){
   if (!HOST || !admin?.exists) return;
