@@ -2,8 +2,8 @@
 
 Written for capable agents. It holds only what the code can't tell you: how a
 change reaches users, what to ask about first, and how parallel agents stay out
-of each other's way. Stack, infrastructure and domain rules live in `CLAUDE.md`
-and `CONTEXT.md`.
+of each other's way. Stack and rules that apply everywhere live in `CLAUDE.md`,
+which points to the page per subject; domain words live in `CONTEXT.md`.
 
 ## 1. A green PR is live
 
@@ -32,8 +32,8 @@ Ask when the work is **hard to undo**, however confident you are:
 
 - a schema migration
 - deleting or backfilling user data
-- deploy, secret or infrastructure config (`fly.toml`, workflows, the
-  deployment sections of `CLAUDE.md`, `backend/llm_config.py`)
+- deploy, secret or infrastructure config (`fly.toml`, workflows,
+  `docs/agents/deployment.md`, `backend/llm_config.py`)
 - anything that costs money or burns a quota (Neon compute, Fly, Nous)
 - auth, permissions or account deletion, and anything that weakens a safeguard
 - any change whose blast radius you can't state in one sentence
@@ -96,7 +96,8 @@ an issue first.
 
 ## 5. Before you open the PR
 
-Run what CI runs, so a red check doesn't cost a round trip:
+Follow `.claude/skills/verify/SKILL.md`: it also covers what CI cannot see, such as
+whether the page looks right. The checks CI runs:
 
 ```bash
 cd backend  && python -m pytest -q
